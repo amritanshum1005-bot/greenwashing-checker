@@ -8,7 +8,7 @@ interface Message {
 }
 
 const Chat = () => {
-  const [messages, setMessages] = useState<Message[]>([{ role: 'assistant', text: 'Hi! I am GC, your Greenwashing Checker assistant. How can I help you identify greenwashing today?' }]);
+  const [messages, setMessages] = useState<Message[]>([{ role: 'assistant', text: 'Hi! I am TG, your TrueGreen AI assistant. How can I help you identify greenwashing today?' }]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
 

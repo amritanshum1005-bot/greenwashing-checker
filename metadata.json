@@ -1,1 +1,1 @@
-{"name":"Greenwashing Checker","description":"Analyzes e-commerce product descriptions for greenwashing risk.","requestFramePermissions":["microphone"],"majorCapabilities":["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]}
+{"name":"TrueGreen AI","description":"Analyzes e-commerce product descriptions for greenwashing risk.","requestFramePermissions":["microphone"],"majorCapabilities":["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]}
