@@ -120,6 +120,150 @@ export const localBrandsDb: Record<string, BrandAssessment> = {
       "Historical lobbying against container deposit laws and bottle bills"
     ],
     verified_certifications: []
+  },
+  "amul dahi": {
+    brand_name: "Amul Dahi",
+    trust_score: 65,
+    status: "Moderate",
+    summary: "Amul (GCMMF) is India's largest dairy cooperative. They have strong local economic impacts supporting millions of farmers, but dairy farming has significant greenhouse gas emissions, water usage, and plastic waste footprints.",
+    pros: [
+      "Cooperative model ensures fair profits go directly to farmers",
+      "Extensive water harvesting and tree plantation drives across dairy hubs",
+      "Gradually introducing eco-friendly paper packaging for various products"
+    ],
+    cons: [
+      "Dairy farming is resource-intensive with high methane emissions",
+      "Heavy reliance on single-use plastic packaging for milk, curd, and other products",
+      "Lack of a comprehensive publicly disclosed net-zero carbon roadmap"
+    ],
+    verified_certifications: ["FSSAI", "ISO 22000"]
+  },
+  "red bull": {
+    brand_name: "Red Bull",
+    trust_score: 45,
+    status: "Moderate",
+    summary: "Red Bull produces energy drinks. They use 100% recyclable aluminum cans which drastically reduces packaging weight and transport emissions, but the production of aluminum is highly energy-intensive and they lack major green certifications.",
+    pros: [
+      "Cans are made of 100% recyclable aluminum, saving 95% energy compared to virgin cans",
+      "Uses smart logistics and 'wall-to-wall' production to reduce transportation footprint",
+      "Investing in eco-friendly cooling cabinets for retail locations"
+    ],
+    cons: [
+      "Smelting virgin aluminum is extremely carbon and energy-intensive",
+      "Lack of transparent reporting on water footprint or agricultural ingredient sourcing",
+      "No recognized ecological or fair trade certifications for its ingredients"
+    ],
+    verified_certifications: []
+  },
+  "diet coke": {
+    brand_name: "Diet Coke",
+    trust_score: 20,
+    status: "Warning",
+    summary: "Diet Coke is owned by The Coca-Cola Company. Coca-Cola is repeatedly ranked as the world's #1 plastic polluter, and while Diet Coke uses recyclable aluminum and plastic, the sheer volume of single-use container waste is immense.",
+    pros: [
+      "Packaged in highly recyclable aluminum cans and PET bottles",
+      "Supports corporate goals to recycle one bottle or can for every one sold by 2030"
+    ],
+    cons: [
+      "Parent company is consistently named the world's top plastic polluter by environmental groups",
+      "High water-to-beverage extraction ratios, often drawing from water-stressed regions",
+      "Historical opposition and lobbying against container deposit legislation"
+    ],
+    verified_certifications: []
+  },
+  "cadbury": {
+    brand_name: "Cadbury",
+    trust_score: 40,
+    status: "Moderate",
+    summary: "Cadbury is owned by Mondelēz International. They have committed to sustainable cocoa sourcing via the 'Cocoa Life' program, but they continue to face scrutiny regarding deforestation in West Africa, supply chain traceability issues, and plastic packaging waste.",
+    pros: [
+      "Cocoa Life program invests in sustainable cocoa farming and community development",
+      "Committing to 100% recyclable or reusable packaging by 2025",
+      "Sourcing 100% of cocoa sustainably for Cadbury Dairy Milk chocolates"
+    ],
+    cons: [
+      "Ongoing concerns and allegations regarding deforestation in cocoa-growing regions like Ivory Coast",
+      "Varying supply chain traceability for palm oil and other agricultural ingredients",
+      "High volume of single-use plastic wraps that are difficult to recycle"
+    ],
+    verified_certifications: ["Cocoa Life"]
+  },
+  "baskin robbins": {
+    brand_name: "Baskin-Robbins",
+    trust_score: 35,
+    status: "Warning",
+    summary: "Baskin-Robbins is a global ice cream parlor chain owned by Inspire Brands. Dairy products (milk, cream) have a high carbon and methane footprint, and their packaging relies heavily on single-use plastics and paper cups with plastic linings.",
+    pros: [
+      "Inspire Brands has committed to sourcing 100% cage-free eggs for US operations",
+      "Transitioning to paper packaging and napkins sourced from certified sustainable forests"
+    ],
+    cons: [
+      "Heavy environmental footprint from dairy sourcing, contributing to methane emissions and high water use",
+      "Massive use of single-use plastic spoons, plastic-lined cups, and non-recyclable packaging",
+      "Limited public transparency regarding global greenhouse gas emission reductions"
+    ],
+    verified_certifications: []
+  },
+  "buskin robins": {
+    brand_name: "Baskin-Robbins",
+    trust_score: 35,
+    status: "Warning",
+    summary: "Baskin-Robbins is a global ice cream parlor chain owned by Inspire Brands. Dairy products (milk, cream) have a high carbon and methane footprint, and their packaging relies heavily on single-use plastics and paper cups with plastic linings.",
+    pros: [
+      "Inspire Brands has committed to sourcing 100% cage-free eggs for US operations",
+      "Transitioning to paper packaging and napkins sourced from certified sustainable forests"
+    ],
+    cons: [
+      "Heavy environmental footprint from dairy sourcing, contributing to methane emissions and high water use",
+      "Massive use of single-use plastic spoons, plastic-lined cups, and non-recyclable packaging",
+      "Limited public transparency regarding global greenhouse gas emission reductions"
+    ],
+    verified_certifications: []
+  },
+  "pepsi": {
+    brand_name: "Pepsi",
+    trust_score: 22,
+    status: "Warning",
+    summary: "PepsiCo is a leading food and beverage company. Similar to Coca-Cola, they face significant criticism for high volume of single-use plastic waste, high water usage in bottling plants, and agricultural carbon footprint.",
+    pros: [
+      "Committed to 100% rPET (recycled plastic) packaging in select markets by 2030",
+      "Investing in regenerative agriculture across its potato and corn sourcing farms"
+    ],
+    cons: [
+      "Ranked consistently as one of the top global plastic polluters by Break Free From Plastic",
+      "High greenhouse gas emissions across supply chain and agricultural sourcing",
+      "Substantial water usage in water-scarce regions"
+    ],
+    verified_certifications: []
+  },
+  "mother dairy": {
+    brand_name: "Mother Dairy",
+    trust_score: 60,
+    status: "Moderate",
+    summary: "Mother Dairy is an Indian food brand manufacturing dairy and fruit products. They have established recycling efforts for plastic pouches, but dairy production remains carbon and methane intensive.",
+    pros: [
+      "Initiated centralized plastic collection and recycling programs for milk pouches",
+      "Direct sourcing from dairy co-ops supports rural milk farmers"
+    ],
+    cons: [
+      "Methane and land-use footprint from intensive dairy farming",
+      "Extensive use of single-use plastics for milk and curd packaging"
+    ],
+    verified_certifications: ["FSSAI"]
+  },
+  "monster": {
+    brand_name: "Monster",
+    trust_score: 40,
+    status: "Moderate",
+    summary: "Monster Beverage Corporation produces energy drinks. They rely on highly recyclable aluminum cans, but lack transparent carbon reduction goals or major green certifications.",
+    pros: [
+      "Primary packaging is 100% recyclable aluminum cans"
+    ],
+    cons: [
+      "Aluminum smelting is energy-intensive",
+      "Minimal public disclosure regarding carbon emissions or water stewardship goals"
+    ],
+    verified_certifications: []
   }
 };
 

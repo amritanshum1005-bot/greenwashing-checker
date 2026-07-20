@@ -15,7 +15,7 @@ const Chat = () => {
   const sendMessage = async () => {
     if (!input.trim()) return;
 
-    const newMessages = [...messages, { role: 'user', text: input }];
+    const newMessages: Message[] = [...messages, { role: 'user', text: input }];
     setMessages(newMessages);
     setInput('');
     setLoading(true);
@@ -27,10 +27,10 @@ const Chat = () => {
         body: JSON.stringify({ messages: newMessages }),
       });
       const data = await response.json();
-      setMessages([...newMessages, { role: 'assistant', text: data.text }]);
+      setMessages([...newMessages, { role: 'assistant' as const, text: data.text }]);
     } catch (error) {
       console.error(error);
-      setMessages([...newMessages, { role: 'assistant', text: 'Sorry, I encountered an error.' }]);
+      setMessages([...newMessages, { role: 'assistant' as const, text: 'Sorry, I encountered an error.' }]);
     } finally {
       setLoading(false);
     }

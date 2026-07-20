@@ -35,10 +35,9 @@ animateRing();
 
 window.addEventListener('mousemove', moveCursor);
 
-// Hover state
 document.addEventListener('mouseover', (e) => {
   const target = e.target as HTMLElement;
-  if (target.matches('a, button, [role="button"], textarea, input, label, select')) {
+  if (target && target.closest('a, button, [role="button"], textarea, input, label, select')) {
     document.body.classList.add('cursor-hover');
   } else {
     document.body.classList.remove('cursor-hover');

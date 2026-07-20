@@ -143,6 +143,39 @@ export async function generatePDF(result: any, chartElementId: string) {
     y += 3;
   }
 
+  if (result.granular_breakdown) {
+    doc.setFont("helvetica", "bold");
+    doc.text("Greenwashing Sins Breakdown:", 10, y);
+    y += lineSpacing;
+    doc.setFont("helvetica", "normal");
+    const sins = [
+      { label: "Sin of Vagueness", val: result.granular_breakdown.sin_of_vagueness },
+      { label: "Sin of No Proof", val: result.granular_breakdown.sin_of_no_proof },
+      { label: "Sin of Irrelevance", val: result.granular_breakdown.sin_of_irrelevance },
+      { label: "Sin of Lesser of Two Evils", val: result.granular_breakdown.sin_of_lesser_evils }
+    ];
+    for (const sin of sins) {
+      if (sin.val) {
+        y = addWrappedText(`- ${sin.label}: ${sin.val.score}% - ${sin.val.explanation}`, 15, y, pageWidth - 5);
+      }
+    }
+    y += 3;
+  }
+
+  if (result.claims_verification_checklist && result.claims_verification_checklist.length > 0) {
+    doc.setFont("helvetica", "bold");
+    doc.text("Claims Verification Checklist:", 10, y);
+    y += lineSpacing;
+    doc.setFont("helvetica", "normal");
+    for (const item of result.claims_verification_checklist) {
+      y = addWrappedText(`[${item.is_verified ? "VERIFIED" : "UNVERIFIED"}] ${item.claim}`, 15, y, pageWidth - 5);
+      y = addWrappedText(`  • Required Evidence: ${item.proof_required.join(", ")}`, 15, y, pageWidth - 5);
+      y = addWrappedText(`  • Evidence Found: ${item.proof_found.join(", ") || "None"}`, 15, y, pageWidth - 5);
+      y += 2;
+    }
+    y += 3;
+  }
+
   if (result.alternatives && result.alternatives.length > 0) {
     doc.setFont("helvetica", "bold");
     doc.text("Suggested Green Alternatives:", 10, y);

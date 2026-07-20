@@ -1,5 +1,9 @@
+import dotenv from "dotenv";
+dotenv.config();
+
 import express from "express";
 import path from "path";
+import fs from "fs";
 import { createServer as createViteServer } from "vite";
 import { GoogleGenAI } from "@google/genai";
 import { extractClaims } from "./src/lib/nlp_engine";
@@ -8,78 +12,128 @@ import { calculateRisk } from "./src/lib/classifier";
 import { assessBrandLocally } from "./src/lib/brand_assessor";
 import multer from "multer";
 
+// ── Leaderboard helpers ─────────────────────────────────────────────
+const LEADERBOARD_PATH = path.join(process.cwd(), "leaderboard.json");
+
+interface LeaderboardEntry {
+  brand_name: string;
+  trust_score: number;
+  status: "Trusted" | "Moderate" | "Warning";
+  analysis_count: number;
+  last_analyzed: string;
+}
+
+interface LeaderboardStore {
+  brands: Record<string, LeaderboardEntry>;
+}
+
+function readLeaderboard(): LeaderboardStore {
+  try {
+    const raw = fs.readFileSync(LEADERBOARD_PATH, "utf-8");
+    return JSON.parse(raw) as LeaderboardStore;
+  } catch {
+    return { brands: {} };
+  }
+}
+
+function writeLeaderboard(store: LeaderboardStore): void {
+  try {
+    fs.writeFileSync(LEADERBOARD_PATH, JSON.stringify(store, null, 2), "utf-8");
+  } catch (err) {
+    console.warn("Failed to write leaderboard:", err);
+  }
+}
+
+function updateLeaderboardEntry(
+  brandName: string,
+  trustScore: number,
+  status: "Trusted" | "Moderate" | "Warning"
+): void {
+  const store = readLeaderboard();
+  const key = brandName.trim();
+  const existing = store.brands[key];
+  store.brands[key] = {
+    brand_name: key,
+    trust_score: trustScore,
+    status,
+    analysis_count: existing ? existing.analysis_count + 1 : 1,
+    last_analyzed: new Date().toISOString()
+  };
+  writeLeaderboard(store);
+}
+
 function getLocalAlternatives(description: string): Array<{ name: string; brand: string; certifications: string[]; reason: string }> {
   const desc = description.toLowerCase();
-  if (desc.includes("shampoo") || desc.includes("soap") || desc.includes("conditioner") || desc.includes("body wash") || desc.includes("haircare")) {
+  if (desc.includes("milk") || desc.includes("dairy") || desc.includes("curd") || desc.includes("dahi") || desc.includes("cheese") || desc.includes("yogurt") || desc.includes("butter")) {
     return [
       {
-        name: "Shampoo Bar",
-        brand: "Ethique",
-        certifications: ["B Corp", "Cruelty-Free", "Climate Neutral"],
-        reason: "Plastic-free packaging, biodegradable ingredients, and certified B Corp status."
+        name: "Oat Milk",
+        brand: "Oatly",
+        certifications: ["Vegan", "Carbon Footprint Certified"],
+        reason: "Oat milk produces up to 80% lower greenhouse gas emissions and uses significantly less land and water than dairy milk."
       },
       {
-        name: "Refillable Body Wash",
-        brand: "Plaine Products",
-        certifications: ["B Corp", "Vegan Certified", "Leaping Bunny"],
-        reason: "Aluminum bottles are returned, washed, and refilled, creating a circular loop."
+        name: "Organic Whole Milk",
+        brand: "Organic Valley",
+        certifications: ["USDA Organic", "B Corp"],
+        reason: "Sourced from local co-op farms using pasture-raised farming practices, free from synthetic hormones or toxic pesticides."
       }
     ];
   }
-  if (desc.includes("cleaning") || desc.includes("detergent") || desc.includes("dish") || desc.includes("laundry") || desc.includes("household")) {
+  if (desc.includes("soda") || desc.includes("cola") || desc.includes("juice") || desc.includes("beverage") || desc.includes("drink") || desc.includes("water") || desc.includes("pop")) {
     return [
       {
-        name: "Laundry Detergent Sheets",
-        brand: "Earth Breeze",
-        certifications: ["Vegan", "Cruelty-Free", "1% for the Planet Member"],
-        reason: "Zero plastic packaging, lightweight sheets reduce shipping carbon emissions."
+        name: "Sparkling Water",
+        brand: "Spindrift",
+        certifications: ["Non-GMO Project Verified", "Gluten Free"],
+        reason: "Made with simple, real squeezed fruit juice instead of synthetic flavorings, artificial sweeteners, or high fructose corn syrup."
       },
       {
-        name: "Dish Soap Bar",
-        brand: "No Tox Life",
-        certifications: ["Vegan", "Cruelty-Free", "Palm Oil Free"],
-        reason: "Solid block replaces plastic bottles, formulated with biodegradable vegan ingredients."
+        name: "Organic Kombucha",
+        brand: "GT's Living Foods",
+        certifications: ["USDA Organic", "Vegan"],
+        reason: "Naturally fermented tea using 100% organic and raw ingredients with no added sugar or industrial preservatives."
       }
     ];
   }
-  if (desc.includes("shirt") || desc.includes("clothing") || desc.includes("jacket") || desc.includes("pant") || desc.includes("wear") || desc.includes("fabric") || desc.includes("cotton") || desc.includes("shoe")) {
+  if (desc.includes("meat") || desc.includes("burger") || desc.includes("beef") || desc.includes("chicken") || desc.includes("patty") || desc.includes("sausage")) {
     return [
       {
-        name: "Organic Cotton Tee",
-        brand: "Patagonia",
-        certifications: ["B Corp", "Fair Trade Certified", "1% for the Planet"],
-        reason: "100% organic cotton, repairable under Patagonia's Ironclad Guarantee."
-      },
-      {
-        name: "Tree Runners",
-        brand: "Allbirds",
-        certifications: ["B Corp", "FSC Certified Materials"],
-        reason: "Made from FSC-certified eucalyptus tree fiber and recycled plastic laces."
+        name: "Beyond Burger",
+        brand: "Beyond Meat",
+        certifications: ["Non-GMO Project Verified", "Vegan"],
+        reason: "Plant-based patty that generates 90% fewer greenhouse gas emissions and requires 99% less water than producing standard beef."
       }
     ];
   }
-  if (desc.includes("bottle") || desc.includes("cup") || desc.includes("mug") || desc.includes("flask") || desc.includes("straw")) {
+  if (desc.includes("chocolate") || desc.includes("cocoa") || desc.includes("sweet") || desc.includes("cookie") || desc.includes("snack") || desc.includes("chip") || desc.includes("candy")) {
     return [
       {
-        name: "Classic Insulated Bottle",
-        brand: "Klean Kanteen",
-        certifications: ["B Corp", "Climate Neutral", "1% for the Planet"],
-        reason: "Made from 90% recycled food-grade stainless steel with highly durable chip-resistant finish."
+        name: "Organic Chocolate Bar",
+        brand: "Alter Eco",
+        certifications: ["Fair Trade Certified", "USDA Organic", "B Corp"],
+        reason: "Sourced from regenerative agroforestry co-ops and packaged in 100% plant-based, home-compostable wrappers."
+      },
+      {
+        name: "Fair Trade Chocolate",
+        brand: "Divine Chocolate",
+        certifications: ["Fair Trade Certified", "Non-GMO Project Verified"],
+        reason: "Co-owned by cocoa farming cooperatives, ensuring fair wages, democratic farming control, and investment in sustainable farming."
       }
     ];
   }
   return [
     {
-      name: "Pure-Castile Liquid Soap",
-      brand: "Dr. Bronner's",
-      certifications: ["Fair for Life", "USDA Organic", "Leaping Bunny"],
-      reason: "All-natural, biodegradable, organic ingredients in 100% PCR recycled bottles."
+      name: "Oat Milk",
+      brand: "Oatly",
+      certifications: ["Vegan", "Carbon Footprint Certified"],
+      reason: "Excellent dairy alternative with a highly transparent carbon emission packaging label and minimal resource footprint."
     },
     {
-      name: "Dish Liquid",
-      brand: "Seventh Generation",
-      certifications: ["B Corp", "USDA Certified Biobased 95%"],
-      reason: "95% biobased, biodegradable formula in recycled packaging."
+      name: "Beyond Burger",
+      brand: "Beyond Meat",
+      certifications: ["Non-GMO Project Verified", "Vegan"],
+      reason: "Sustainable plant-based protein alternative carrying recognized vegan and non-GMO credentials."
     }
   ];
 }
@@ -94,6 +148,10 @@ const ai = new GoogleGenAI({
 });
 
 const upload = multer({ storage: multer.memoryStorage() });
+
+const USE_LLAVA = process.env.USE_LLAVA === "true";
+const LLAVA_API_URL = process.env.LLAVA_API_URL || "http://localhost:11434/api/generate";
+const LLAVA_MODEL = process.env.LLAVA_MODEL || "llava";
 
 async function startServer() {
   const app = express();
@@ -167,6 +225,17 @@ Instructions:
 5. Provide a detailed paragraph-level explanation of WHY this risk score was assigned, referencing specific parts of the description, presence/absence of certifications, and potential buzzwords.
 6. Suggest 2-3 specific, real alternative products or brands in the same category that are more transparent or carry recognized green certifications. For each alternative, specify its name, brand, its verified certifications (as an array of strings), and a brief description of why it is a better/more credible alternative.
 7. Detect the language of the description input. Perform the entire analysis and write all user-facing description/reasoning text (like warning_message, explanation, and alternatives' reasons) in the SAME language as the input description (e.g. Hindi, Spanish, French, German, or English).
+8. Assess the product against the Four Sins of Greenwashing, providing a score from 0 to 100 for each sin (where 0 means no sin/perfectly honest, and 100 means extreme violation):
+   - "sin_of_vagueness": poor definitions, broad buzzwords (e.g. "natural", "eco-friendly" without detail).
+   - "sin_of_no_proof": claims with no verified third-party certificates or data.
+   - "sin_of_irrelevance": claims that are technically true but totally irrelevant (e.g. "CFC-free").
+   - "sin_of_lesser_evils": green claims made on products that are fundamentally harmful or high-risk.
+   Provide a 1-2 sentence explanation for each sin.
+9. For each environmental claim detected, create a verification checklist containing:
+   - "claim": the name of the claim (e.g. "organic").
+   - "proof_required": a list of 2-3 specific details or certifications required to verify this claim.
+   - "proof_found": a list of matching details actually found in the text.
+   - "is_verified": true if appropriate proof was found, false otherwise.
 
 Return the response in valid JSON matching this schema:
 {
@@ -182,6 +251,20 @@ Return the response in valid JSON matching this schema:
       "brand": string,
       "certifications": string[],
       "reason": string
+    }
+  ],
+  "granular_breakdown": {
+    "sin_of_vagueness": { "score": number, "explanation": string },
+    "sin_of_no_proof": { "score": number, "explanation": string },
+    "sin_of_irrelevance": { "score": number, "explanation": string },
+    "sin_of_lesser_evils": { "score": number, "explanation": string }
+  },
+  "claims_verification_checklist": [
+    {
+      "claim": string,
+      "proof_required": string[],
+      "proof_found": string[],
+      "is_verified": boolean
     }
   ]
 }`;
@@ -206,7 +289,14 @@ Return the response in valid JSON matching this schema:
         warning_message: result.warning_message || undefined,
         explanation: result.explanation || "No explanation provided.",
         detected_language: result.detected_language || "English",
-        alternatives: result.alternatives || []
+        alternatives: result.alternatives || [],
+        granular_breakdown: result.granular_breakdown || {
+          sin_of_vagueness: { score: 20, explanation: "No data" },
+          sin_of_no_proof: { score: 20, explanation: "No data" },
+          sin_of_irrelevance: { score: 20, explanation: "No data" },
+          sin_of_lesser_evils: { score: 20, explanation: "No data" }
+        },
+        claims_verification_checklist: result.claims_verification_checklist || []
       });
     } catch (error) {
       console.warn("Fallback to local analysis:", error);
@@ -215,6 +305,20 @@ Return the response in valid JSON matching this schema:
       const { score: riskScore, warning: warningMessage } = calculateRisk(claims, certifications);
       const alternatives = getLocalAlternatives(description);
 
+      const mockBreakdown = {
+        sin_of_vagueness: { score: claims.length > 1 ? 60 : 20, explanation: "Vague terms detected in description without clear definitions." },
+        sin_of_no_proof: { score: certifications.length === 0 ? 80 : 10, explanation: certifications.length === 0 ? "No verified environmental certifications found in description." : "Verified certifications provide proof for the claims." },
+        sin_of_irrelevance: { score: 20, explanation: "Standard industry claims with typical relevance." },
+        sin_of_lesser_evils: { score: 10, explanation: "No indication of fundamentally hazardous product type." }
+      };
+
+      const mockChecklist = claims.map(c => ({
+        claim: c,
+        proof_required: ["Third-party certification certificate", "Verifiable scientific test data"],
+        proof_found: certifications.length > 0 ? [certifications[0]] : [],
+        is_verified: certifications.length > 0
+      }));
+
       res.json({
         claims_found: claims,
         certifications_found: certifications,
@@ -222,7 +326,9 @@ Return the response in valid JSON matching this schema:
         warning_message: warningMessage,
         explanation: `Local analysis fallback: The product description has been analyzed based on keyword matching. The description contains claims like: ${claims.join(", ") || "none"}. Certifications verified locally: ${certifications.join(", ") || "none"}. Based on the ratio of unsubstantiated claims to verified certifications, it is rated as ${riskScore} risk.`,
         detected_language: "Auto-detected (Local)",
-        alternatives: alternatives
+        alternatives: alternatives,
+        granular_breakdown: mockBreakdown,
+        claims_verification_checklist: mockChecklist
       });
     }
   });
@@ -232,9 +338,6 @@ Return the response in valid JSON matching this schema:
     if (!req.file) return res.status(400).json({ error: "No image uploaded" });
 
     try {
-      if (!process.env.GEMINI_API_KEY) {
-        return res.status(400).json({ error: "GEMINI_API_KEY is not configured on the server." });
-      }
       const imageBase64 = req.file.buffer.toString("base64");
       const prompt = `Analyze this product label image:
 1. Extract the text of any product descriptions, label details, ingredient list, or other text visible in the image. Return this extracted text as the "description" value.
@@ -245,6 +348,17 @@ Return the response in valid JSON matching this schema:
 6. Provide a detailed paragraph-level explanation of WHY this risk score was assigned, referencing the visual elements, text content, and verified credentials in the image.
 7. Suggest 2-3 specific, real alternative products or brands in the same category that are more transparent or carry recognized green certifications. For each alternative, specify its name, brand, its verified certifications (as an array of strings), and a brief description of why it is a better/more credible alternative.
 8. Detect the language of the extracted text. Perform the entire analysis and write all user-facing description/reasoning text (like warning_message, explanation, and alternatives' reasons) in the SAME language as the extracted text.
+9. Assess the product against the Four Sins of Greenwashing, providing a score from 0 to 100 for each sin (where 0 means no sin/perfectly honest, and 100 means extreme violation):
+   - "sin_of_vagueness": poor definitions, broad buzzwords (e.g. "natural", "eco-friendly" without detail).
+   - "sin_of_no_proof": claims with no verified third-party certificates or data.
+   - "sin_of_irrelevance": claims that are technically true but totally irrelevant (e.g. "CFC-free").
+   - "sin_of_lesser_evils": green claims made on products that are fundamentally harmful or high-risk.
+   Provide a 1-2 sentence explanation for each sin.
+10. For each environmental claim detected, create a verification checklist containing:
+   - "claim": the name of the claim (e.g. "organic").
+   - "proof_required": a list of 2-3 specific details or certifications required to verify this claim.
+   - "proof_found": a list of matching details actually found in the text.
+   - "is_verified": true if appropriate proof was found, false otherwise.
 
 Return the response in valid JSON format matching this schema:
 {
@@ -262,8 +376,53 @@ Return the response in valid JSON format matching this schema:
       "certifications": string[],
       "reason": string
     }
+  ],
+  "granular_breakdown": {
+    "sin_of_vagueness": { "score": number, "explanation": string },
+    "sin_of_no_proof": { "score": number, "explanation": string },
+    "sin_of_irrelevance": { "score": number, "explanation": string },
+    "sin_of_lesser_evils": { "score": number, "explanation": string }
+  },
+  "claims_verification_checklist": [
+    {
+      "claim": string,
+      "proof_required": string[],
+      "proof_found": string[],
+      "is_verified": boolean
+    }
   ]
 }`;
+
+      if (USE_LLAVA) {
+        console.log(`Analyzing image with LLaVA model (${LLAVA_MODEL}) at ${LLAVA_API_URL}...`);
+        try {
+          const llavaResponse = await fetch(LLAVA_API_URL, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              model: LLAVA_MODEL,
+              prompt: prompt,
+              images: [imageBase64],
+              stream: false,
+              format: "json"
+            })
+          });
+
+          if (!llavaResponse.ok) {
+            throw new Error(`LLaVA request failed with status ${llavaResponse.status}`);
+          }
+
+          const responseData = (await llavaResponse.json()) as { response: string };
+          const result = JSON.parse(responseData.response || "{}");
+          return res.json(result);
+        } catch (llavaError) {
+          console.error("LLaVA analysis failed, falling back to Gemini:", llavaError);
+        }
+      }
+
+      if (!process.env.GEMINI_API_KEY) {
+        return res.status(400).json({ error: "GEMINI_API_KEY is not configured on the server." });
+      }
 
       const response = await retry(() => ai.models.generateContent({
         model: "gemini-3.5-flash",
@@ -343,10 +502,244 @@ Return the response in valid JSON matching this schema:
         cons: result.cons || [],
         verified_certifications: result.verified_certifications || []
       });
+      // Auto-update leaderboard
+      updateLeaderboardEntry(
+        result.brand_name || brandName,
+        result.trust_score !== undefined ? result.trust_score : 50,
+        result.status || "Moderate"
+      );
     } catch (error) {
       console.warn("Fallback to local brand assessment:", error);
       const assessment = assessBrandLocally(brandName);
+      // Auto-update leaderboard with fallback data
+      updateLeaderboardEntry(
+        assessment.brand_name || brandName,
+        assessment.trust_score ?? 50,
+        (assessment.status as "Trusted" | "Moderate" | "Warning") || "Moderate"
+      );
       res.json(assessment);
+    }
+  });
+
+  // ── GET /api/leaderboard ────────────────────────────────────────
+  app.get("/api/leaderboard", (_req, res) => {
+    const store = readLeaderboard();
+    const all = Object.values(store.brands);
+
+    const totalScans = all.reduce((sum, b) => sum + b.analysis_count, 0);
+
+    // Champions: Trusted brands sorted by trust_score desc
+    const champions = all
+      .filter(b => b.status === "Trusted")
+      .sort((a, b) => b.trust_score - a.trust_score)
+      .slice(0, 5);
+
+    // Hall of Shame: Warning brands sorted by trust_score asc
+    const hallOfShame = all
+      .filter(b => b.status === "Warning")
+      .sort((a, b) => a.trust_score - b.trust_score)
+      .slice(0, 5);
+
+    // Most Analyzed: sorted by analysis_count desc
+    const mostAnalyzed = [...all]
+      .sort((a, b) => b.analysis_count - a.analysis_count)
+      .slice(0, 6);
+
+    res.json({ champions, hallOfShame, mostAnalyzed, totalScans, totalBrands: all.length });
+  });
+
+  // API route for side-by-side brand comparison
+  app.post("/api/compare-brands", async (req, res) => {
+    const { brandA, brandB } = req.body;
+    if (!brandA || !brandB) return res.status(400).json({ error: "Two brand names required" });
+
+    try {
+      if (!process.env.GEMINI_API_KEY) {
+        throw new Error("GEMINI_API_KEY not configured. Falling back to local comparison.");
+      }
+
+      const prompt = `Compare the environmental sustainability and green credibility of two brands: "${brandA}" vs "${brandB}".
+
+For EACH brand, provide:
+1. A "trust_score" from 0-100 (100 = highly credible/sustainable, 0 = severe greenwashing).
+2. A "status": "Trusted" (score >= 70), "Moderate" (score 40-69), or "Warning" (score < 40).
+3. A "summary" (2-3 sentence overview of their green practices).
+4. "pros": array of 3 positive environmental actions or certifications.
+5. "cons": array of 3 concerns, controversies, or red flags.
+6. "verified_certifications": array of real certifications they hold (e.g. B Corp, USDA Organic, FSC).
+7. A "verdict": one sentence declaring which brand is greener and why.
+
+Return ONLY valid JSON matching this schema:
+{
+  "brandA": {
+    "brand_name": string,
+    "trust_score": number,
+    "status": "Trusted" | "Moderate" | "Warning",
+    "summary": string,
+    "pros": string[],
+    "cons": string[],
+    "verified_certifications": string[]
+  },
+  "brandB": {
+    "brand_name": string,
+    "trust_score": number,
+    "status": "Trusted" | "Moderate" | "Warning",
+    "summary": string,
+    "pros": string[],
+    "cons": string[],
+    "verified_certifications": string[]
+  },
+  "verdict": string,
+  "winner": "A" | "B" | "tie"
+}`;
+
+      const response = await retry(() => ai.models.generateContent({
+        model: "gemini-3.5-flash",
+        contents: [{ role: "user", parts: [{ text: prompt }] }],
+        config: { responseMimeType: "application/json" }
+      }));
+
+      const result = JSON.parse(response.text || "{}");
+      res.json(result);
+    } catch (error) {
+      console.warn("Fallback to local brand comparison:", error);
+      const localA = assessBrandLocally(brandA);
+      const localB = assessBrandLocally(brandB);
+
+      let winner: "A" | "B" | "tie" = "tie";
+      let verdict = `Both brands have equal sustainability trust scores of ${localA.trust_score}/100.`;
+
+      if (localA.trust_score > localB.trust_score) {
+        winner = "A";
+        verdict = `${localA.brand_name} has a higher sustainability trust score (${localA.trust_score}/100) compared to ${localB.brand_name} (${localB.trust_score}/100).`;
+      } else if (localB.trust_score > localA.trust_score) {
+        winner = "B";
+        verdict = `${localB.brand_name} has a higher sustainability trust score (${localB.trust_score}/100) compared to ${localA.brand_name} (${localA.trust_score}/100).`;
+      }
+
+      res.json({
+        brandA: localA,
+        brandB: localB,
+        verdict,
+        winner
+      });
+    }
+  });
+
+  // API route for URL scraping and greenwashing analysis
+  app.post("/api/scrape-url", async (req, res) => {
+    const { url } = req.body;
+    if (!url) return res.status(400).json({ error: "No URL provided" });
+
+    // Validate URL
+    let parsedUrl: URL;
+    try {
+      parsedUrl = new URL(url);
+      if (!["http:", "https:"].includes(parsedUrl.protocol)) {
+        return res.status(400).json({ error: "Only HTTP/HTTPS URLs are supported" });
+      }
+    } catch {
+      return res.status(400).json({ error: "Invalid URL format" });
+    }
+
+    try {
+      if (!process.env.GEMINI_API_KEY) {
+        return res.status(400).json({ error: "GEMINI_API_KEY not configured." });
+      }
+
+      // Fetch page content server-side to avoid CORS
+      const fetchRes = await fetch(parsedUrl.toString(), {
+        headers: {
+          "User-Agent": "Mozilla/5.0 (compatible; TrueGreenAI/1.0; +https://truegreen.ai)",
+          "Accept": "text/html,application/xhtml+xml",
+          "Accept-Language": "en-US,en;q=0.9"
+        },
+        signal: AbortSignal.timeout(12000)
+      });
+
+      if (!fetchRes.ok) {
+        return res.status(400).json({ error: `Failed to fetch URL: ${fetchRes.status} ${fetchRes.statusText}` });
+      }
+
+      const html = await fetchRes.text();
+
+      // Strip HTML tags, extract visible text (simple approach)
+      const text = html
+        .replace(/<script[\s\S]*?<\/script>/gi, "")
+        .replace(/<style[\s\S]*?<\/style>/gi, "")
+        .replace(/<[^>]+>/g, " ")
+        .replace(/\s+/g, " ")
+        .trim()
+        .slice(0, 8000); // Limit to 8000 chars for Gemini
+
+      const prompt = `Analyze the following product page text scraped from ${parsedUrl.hostname} for greenwashing:
+
+"""
+${text}
+"""
+
+Instructions:
+1. Extract the product name/title if identifiable.
+2. Extract any specific environmental, sustainability, or natural claims made.
+3. Identify any mentioned environmental certifications or standards.
+4. Assess the risk of greenwashing: "Low", "Medium", or "High".
+5. Provide a specific warning message if potential greenwashing is detected.
+6. Provide a detailed paragraph-level explanation of WHY this risk score was assigned.
+7. Suggest 2 specific, real alternative products or brands in the same category with recognized green certifications.
+8. Detect the language of the text.
+9. Assess the product against the Four Sins of Greenwashing, providing a score from 0 to 100 for each sin (where 0 means no sin/perfectly honest, and 100 means extreme violation):
+   - "sin_of_vagueness": poor definitions, broad buzzwords (e.g. "natural", "eco-friendly" without detail).
+   - "sin_of_no_proof": claims with no verified third-party certificates or data.
+   - "sin_of_irrelevance": claims that are technically true but totally irrelevant (e.g. "CFC-free").
+   - "sin_of_lesser_evils": green claims made on products that are fundamentally harmful or high-risk.
+   Provide a 1-2 sentence explanation for each sin.
+10. For each environmental claim detected, create a verification checklist containing:
+   - "claim": the name of the claim (e.g. "organic").
+   - "proof_required": a list of 2-3 specific details or certifications required to verify this claim.
+   - "proof_found": a list of matching details actually found in the text.
+   - "is_verified": true if appropriate proof was found, false otherwise.
+
+Return ONLY valid JSON matching this schema:
+{
+  "product_name": string,
+  "description": string,
+  "claims_found": string[],
+  "certifications_found": string[],
+  "risk_score": "Low" | "Medium" | "High",
+  "warning_message": string | null,
+  "explanation": string,
+  "detected_language": string,
+  "alternatives": [{ "name": string, "brand": string, "certifications": string[], "reason": string }],
+  "granular_breakdown": {
+    "sin_of_vagueness": { "score": number, "explanation": string },
+    "sin_of_no_proof": { "score": number, "explanation": string },
+    "sin_of_irrelevance": { "score": number, "explanation": string },
+    "sin_of_lesser_evils": { "score": number, "explanation": string }
+  },
+  "claims_verification_checklist": [
+    {
+      "claim": string,
+      "proof_required": string[],
+      "proof_found": string[],
+      "is_verified": boolean
+    }
+  ]
+}`;
+
+      const response = await retry(() => ai.models.generateContent({
+        model: "gemini-3.5-flash",
+        contents: [{ role: "user", parts: [{ text: prompt }] }],
+        config: { responseMimeType: "application/json" }
+      }));
+
+      const result = JSON.parse(response.text || "{}");
+      res.json({ ...result, source_url: url });
+    } catch (error: any) {
+      console.error(error);
+      if (error?.name === "TimeoutError") {
+        return res.status(408).json({ error: "URL fetch timed out. The website may be blocking requests." });
+      }
+      res.status(500).json({ error: "URL scraping failed. The website may require login or block bots." });
     }
   });
 

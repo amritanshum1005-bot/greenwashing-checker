@@ -1,0 +1,151 @@
+{
+  "brands": {
+    "Organic Valley": {
+      "brand_name": "Organic Valley",
+      "trust_score": 92,
+      "status": "Trusted",
+      "analysis_count": 312,
+      "last_analyzed": "2026-07-15T08:00:00Z"
+    },
+    "Ben & Jerry's": {
+      "brand_name": "Ben & Jerry's",
+      "trust_score": 88,
+      "status": "Trusted",
+      "analysis_count": 189,
+      "last_analyzed": "2026-07-14T10:00:00Z"
+    },
+    "Oatly": {
+      "brand_name": "Oatly",
+      "trust_score": 85,
+      "status": "Trusted",
+      "analysis_count": 143,
+      "last_analyzed": "2026-07-13T12:00:00Z"
+    },
+    "Beyond Meat": {
+      "brand_name": "Beyond Meat",
+      "trust_score": 83,
+      "status": "Trusted",
+      "analysis_count": 97,
+      "last_analyzed": "2026-07-12T09:00:00Z"
+    },
+    "Danone": {
+      "brand_name": "Danone",
+      "trust_score": 81,
+      "status": "Trusted",
+      "analysis_count": 211,
+      "last_analyzed": "2026-07-15T07:30:00Z"
+    },
+    "Clif Bar": {
+      "brand_name": "Clif Bar",
+      "trust_score": 82,
+      "status": "Trusted",
+      "analysis_count": 78,
+      "last_analyzed": "2026-07-11T14:00:00Z"
+    },
+    "PepsiCo": {
+      "brand_name": "PepsiCo",
+      "trust_score": 22,
+      "status": "Warning",
+      "analysis_count": 478,
+      "last_analyzed": "2026-07-15T09:00:00Z"
+    },
+    "Coca-Cola": {
+      "brand_name": "Coca-Cola",
+      "trust_score": 20,
+      "status": "Warning",
+      "analysis_count": 392,
+      "last_analyzed": "2026-07-15T08:45:00Z"
+    },
+    "Tyson Foods": {
+      "brand_name": "Tyson Foods",
+      "trust_score": 12,
+      "status": "Warning",
+      "analysis_count": 154,
+      "last_analyzed": "2026-07-10T16:00:00Z"
+    },
+    "Nestlé": {
+      "brand_name": "Nestlé",
+      "trust_score": 15,
+      "status": "Warning",
+      "analysis_count": 267,
+      "last_analyzed": "2026-07-14T15:00:00Z"
+    },
+    "Mondelez": {
+      "brand_name": "Mondelez",
+      "trust_score": 38,
+      "status": "Warning",
+      "analysis_count": 203,
+      "last_analyzed": "2026-07-13T18:00:00Z"
+    },
+    "Kellogg's": {
+      "brand_name": "Kellogg's",
+      "trust_score": 48,
+      "status": "Moderate",
+      "analysis_count": 534,
+      "last_analyzed": "2026-07-15T09:15:00Z"
+    },
+    "Heinz": {
+      "brand_name": "Heinz",
+      "trust_score": 52,
+      "status": "Moderate",
+      "analysis_count": 421,
+      "last_analyzed": "2026-07-15T08:30:00Z"
+    },
+    "Amul": {
+      "brand_name": "Amul",
+      "trust_score": 65,
+      "status": "Moderate",
+      "analysis_count": 387,
+      "last_analyzed": "2026-07-14T11:00:00Z"
+    },
+    "Hershey's": {
+      "brand_name": "Hershey's",
+      "trust_score": 44,
+      "status": "Moderate",
+      "analysis_count": 298,
+      "last_analyzed": "2026-07-13T09:00:00Z"
+    },
+    "Ferrero": {
+      "brand_name": "Ferrero",
+      "trust_score": 61,
+      "status": "Moderate",
+      "analysis_count": 256,
+      "last_analyzed": "2026-07-12T13:00:00Z"
+    },
+    "Starbucks": {
+      "brand_name": "Starbucks",
+      "trust_score": 55,
+      "status": "Moderate",
+      "analysis_count": 344,
+      "last_analyzed": "2026-07-14T17:00:00Z"
+    },
+    "Lipton": {
+      "brand_name": "Lipton",
+      "trust_score": 58,
+      "status": "Moderate",
+      "analysis_count": 178,
+      "last_analyzed": "2026-07-11T10:00:00Z"
+    },
+    "Mother Dairy": {
+      "brand_name": "Mother Dairy",
+      "trust_score": 60,
+      "status": "Moderate",
+      "analysis_count": 134,
+      "last_analyzed": "2026-07-12T08:00:00Z"
+    },
+    "Red Bull": {
+      "brand_name": "Red Bull",
+      "trust_score": 45,
+      "status": "Moderate",
+      "analysis_count": 202,
+      "last_analyzed": "2026-07-20T10:18:56.580Z"
+    },
+    "Amul Dahi": {
+      "brand_name": "Amul Dahi",
+      "trust_score": 52,
+      "status": "Moderate",
+      "analysis_count": 3,
+      "last_analyzed": "2026-07-20T10:17:33.399Z"
+    }
+  }
+}

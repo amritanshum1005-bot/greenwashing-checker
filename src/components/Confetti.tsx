@@ -62,7 +62,7 @@ const drawStar = (ctx: CanvasRenderingContext2D, x: number, y: number, size: num
 
 const Confetti: React.FC<ConfettiProps> = ({ active }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const animRef = useRef<number>();
+  const animRef = useRef<number | undefined>(undefined);
   const particlesRef = useRef<Particle[]>([]);
 
   useEffect(() => {
