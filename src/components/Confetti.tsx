@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 
 interface ConfettiProps {
-  active: boolean;
+  active?: boolean;
 }
 
 interface Particle {

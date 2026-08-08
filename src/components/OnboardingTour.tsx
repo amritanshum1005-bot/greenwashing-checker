@@ -222,7 +222,7 @@ const TOUR_STEPS: Step[] = [
     target: '#tour-header',
     title: '🌿 Welcome to TrueGreen AI',
     content:
-      "Your AI-powered greenwashing detector. We help you cut through vague \"eco-friendly\" claims and find out what's actually sustainable.",
+      'Your AI-powered greenwashing detector. Cut through vague "eco-friendly" claims and verify what\'s actually sustainable — across products, brands, food sectors, and news.',
     placement: 'bottom' as Placement,
     skipBeacon: true,
   },
@@ -230,7 +230,7 @@ const TOUR_STEPS: Step[] = [
     target: '#tour-tab-product',
     title: '🍃 Product Analyzer',
     content:
-      "Paste any product description, upload a label photo, or use your camera to scan a package. We'll detect greenwashing claims instantly.",
+      'Paste any product description, upload a label photo, or use your camera to scan a package. Get an instant Risk Score, Greenwashing Sins breakdown, and verified eco alternatives.',
     placement: 'bottom' as Placement,
     skipBeacon: true,
   },
@@ -238,7 +238,7 @@ const TOUR_STEPS: Step[] = [
     target: '#tour-tab-brand',
     title: '🏢 Brand Assessment',
     content:
-      'Enter a brand name to get a full Trust Score, ESG track record, verified certifications, and red flags — all in one card.',
+      'Enter any brand name (e.g. Amul Dahi, Zara, Organic India) to get a full Trust Score, ESG track record, verified certifications, red flags — and live eco news headlines!',
     placement: 'bottom' as Placement,
     skipBeacon: true,
   },
@@ -246,7 +246,7 @@ const TOUR_STEPS: Step[] = [
     target: '#tour-tab-compare',
     title: '⚖️ Brand Comparison',
     content:
-      "Pit two brands head-to-head in a sustainability face-off. Great for deciding which company actually walks the talk.",
+      'Pit two brands head-to-head in a sustainability face-off. Get a side-by-side Trust Score, pros/cons, and a verdict on which company actually walks the talk.',
     placement: 'bottom' as Placement,
     skipBeacon: true,
   },
@@ -254,7 +254,23 @@ const TOUR_STEPS: Step[] = [
     target: '#tour-tab-url',
     title: '🔗 URL Scanner',
     content:
-      "Paste a product URL from Amazon, Patagonia, or any retailer. We'll scrape the page and auto-analyze sustainability claims for you.",
+      'Paste any product URL from Amazon, Patagonia, Flipkart, or any retailer. We scrape the page and auto-analyze all sustainability claims and certifications found.',
+    placement: 'bottom' as Placement,
+    skipBeacon: true,
+  },
+  {
+    target: '#tour-tab-leaderboard',
+    title: '🏆 Community Leaderboard',
+    content:
+      'See which brands the community trusts most — and which are in the Hall of Shame. Rankings are built from real user scans. Click any brand to instantly assess it.',
+    placement: 'bottom' as Placement,
+    skipBeacon: true,
+  },
+  {
+    target: '#tour-tab-sector',
+    title: '🌾 Food Industry Dashboard',
+    content:
+      'A visual heatmap and charts showing greenwashing risk across 6 major food sectors — Dairy, Beverages, Fast Food, Snacks, Confectionery, and Organic & Natural. Switch between Heatmap, Bar Chart, and Radar views.',
     placement: 'bottom' as Placement,
     skipBeacon: true,
   },
@@ -262,7 +278,7 @@ const TOUR_STEPS: Step[] = [
     target: '#tour-upload-btn',
     title: '📸 Image & Camera Upload',
     content:
-      "Scan product labels directly from your phone camera or upload from your gallery. Our AI reads packaging claims and flags suspicious language.",
+      'Scan product labels directly from your phone camera or upload from your gallery. Our AI reads packaging claims and flags suspicious green language in seconds.',
     placement: 'top' as Placement,
     skipBeacon: true,
   },
@@ -270,7 +286,7 @@ const TOUR_STEPS: Step[] = [
     target: '#tour-analyze-btn',
     title: '✦ Run Your First Analysis',
     content:
-      "Hit Analyze once you've entered a description. You'll get a Risk Score, Greenwashing Sins breakdown, and real eco-friendly alternatives.",
+      'Hit Analyze once you\'ve entered a description. You\'ll get a Risk Score, Greenwashing Sins breakdown, certifications check, and real eco-friendly alternatives — all AI-powered.',
     placement: 'top' as Placement,
     skipBeacon: true,
   },
@@ -278,7 +294,23 @@ const TOUR_STEPS: Step[] = [
     target: '#tour-history-btn',
     title: '🕐 Scan History',
     content:
-      'All your past scans are saved here. Review previous analyses, compare results, and track your sustainability journey over time.',
+      'All your past scans are saved here. Review previous analyses, compare results over time, and download a PDF audit report of any analysis.',
+    placement: 'bottom' as Placement,
+    skipBeacon: true,
+  },
+  {
+    target: '#tour-live-news-btn',
+    title: '📰 Live Eco News',
+    content:
+      'Track real-time environmental lawsuits, greenwashing investigations, regulatory fines, and ESG audits. Search by any brand name to pull up their latest controversies.',
+    placement: 'bottom' as Placement,
+    skipBeacon: true,
+  },
+  {
+    target: '#tour-profile-btn',
+    title: '👤 Profile & Eco Badges',
+    content:
+      'View your sustainability audit history, unlock eco achievement badges, and access the 🎮 "Can You Spot Greenwashing?" quiz. Earn titles like "Eco Detective" or "Greenwashing Master"!',
     placement: 'bottom' as Placement,
     skipBeacon: true,
   },

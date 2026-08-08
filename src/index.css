@@ -51,69 +51,7 @@
   background: rgba(30, 41, 59, 0.85);
 }
 
-/* ── Custom cursor ─────────────────────────────────────────────── */
-#cursor-dot,
-#cursor-ring {
-  display: none;
-}
 
-@media (pointer: fine) {
-  *, *::before, *::after {
-    cursor: none !important;
-  }
-
-  #cursor-dot {
-    display: block;
-    width: 8px;
-    height: 8px;
-    background: #10b981;
-    border-radius: 50%;
-    position: fixed;
-    transform: translate(-50%, -50%);
-    pointer-events: none;
-    z-index: 10000;
-    transition: width 0.2s ease, height 0.2s ease, background 0.2s ease;
-    will-change: left, top;
-  }
-
-  #cursor-ring {
-    display: block;
-    width: 36px;
-    height: 36px;
-    border: 1.5px solid #10b981;
-    border-radius: 50%;
-    position: fixed;
-    transform: translate(-50%, -50%);
-    pointer-events: none;
-    z-index: 9999;
-    transition: width 0.25s ease, height 0.25s ease, border-color 0.25s ease, opacity 0.25s ease;
-    will-change: left, top;
-    opacity: 0.6;
-  }
-
-  body.cursor-hover #cursor-dot {
-    width: 14px;
-    height: 14px;
-    background: #34d399;
-  }
-  body.cursor-hover #cursor-ring {
-    width: 52px;
-    height: 52px;
-    border-color: #34d399;
-    opacity: 0.35;
-  }
-  body.cursor-click #cursor-dot {
-    width: 6px;
-    height: 6px;
-    background: #22d3ee;
-  }
-  body.cursor-click #cursor-ring {
-    width: 60px;
-    height: 60px;
-    border-color: #22d3ee;
-    opacity: 0.25;
-  }
-}
 
 /* ── Smooth scrollbar ──────────────────────────────────────────── */
 ::-webkit-scrollbar { width: 6px; }

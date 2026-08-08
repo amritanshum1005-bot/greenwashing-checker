@@ -6,7 +6,7 @@
 import { motion, AnimatePresence } from 'motion/react';
 import React, { useState, useEffect, useRef, ChangeEvent } from 'react';
 import { PieChart, Pie, Cell, ResponsiveContainer, Legend, Tooltip } from 'recharts';
-import { User, Info, Share2, Leaf, Mic, Clock, CheckCircle2, AlertTriangle, Check, X, ShieldAlert, ShieldCheck } from 'lucide-react';
+import { User, Info, Share2, Leaf, Mic, Clock, CheckCircle2, AlertTriangle, Check, X, ShieldAlert, ShieldCheck, Newspaper } from 'lucide-react';
 import html2canvas from 'html2canvas';
 import { generatePDF } from './lib/pdf_generator';
 import FloatingParticles from './components/FloatingParticles';
@@ -16,9 +16,16 @@ import HistoryLog from './components/HistoryLog';
 import RiskGauge from './components/RiskGauge';
 import Confetti from './components/Confetti';
 import OnboardingTour, { TOUR_DONE_KEY } from './components/OnboardingTour';
+import SectorDashboard from './components/SectorDashboard';
+import NewsModal from './components/NewsModal';
+import ProfileModal from './components/ProfileModal';
+import GreenwashingQuiz from './components/GreenwashingQuiz';
+import AuthModal from './components/AuthModal';
+import { FoodLobbyExpose } from './components/FoodLobbyExpose';
+import { getSessionUser, logoutUser, updateUserQuiz, type TrueGreenUser } from './lib/auth';
 
 
-async function fetchWithRetry(url: string, options: RequestInit, retries = 5, delay = 2000): Promise<Response> {
+async function fetchWithRetry(url: string, options: RequestInit, retries = 1, delay = 500): Promise<Response> {
   try {
     const response = await fetch(url, options);
     if (response.status === 503 && retries > 0) {
@@ -211,6 +218,14 @@ export default function App() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isShareMenuOpen, setIsShareMenuOpen] = useState(false);
   const [isHistoryLogOpen, setIsHistoryLogOpen] = useState(false);
+  const [isNewsModalOpen, setIsNewsModalOpen] = useState(false);
+  const [newsBrand, setNewsBrand] = useState<string | undefined>(undefined);
+  const [currentUser, setCurrentUser] = useState<TrueGreenUser | null>(() => getSessionUser());
+  const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
+  const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
+  const [isQuizOpen, setIsQuizOpen] = useState(false);
+  const [quizScore, setQuizScore] = useState(() => getSessionUser()?.quizScore ?? 0);
+  const [quizBadge, setQuizBadge] = useState(() => getSessionUser()?.quizBadge ?? 'Eco Trainee 🌱');
   const [isChartVisible, setIsChartVisible] = useState(false);
   const [isListening, setIsListening] = useState(false);
   const [showConfetti, setShowConfetti] = useState(false);
@@ -225,7 +240,7 @@ export default function App() {
   const [restrictedAreas, setRestrictedAreas] = useState<DOMRect[]>([]);
 
   // Brand Assessment states
-  const [activeTab, setActiveTab] = useState<'product' | 'brand' | 'compare' | 'url' | 'leaderboard'>('product');
+  const [activeTab, setActiveTab] = useState<'product' | 'brand' | 'compare' | 'url' | 'leaderboard' | 'sector' | 'food_lobby'>('product');
   const [brandName, setBrandName] = useState('');
   const [brandResult, setBrandResult] = useState<BrandAssessment | null>(null);
   const [brandLoading, setBrandLoading] = useState(false);
@@ -312,6 +327,7 @@ export default function App() {
 
   const triggerBrandAssess = async (name: string) => {
     if (!name.trim()) return;
+    setActiveTab('brand');
     setBrandLoading(true);
     setBrandResult(null);
     try {
@@ -335,6 +351,7 @@ export default function App() {
 
   const triggerComparison = async () => {
     if (!brandNameA.trim() || !brandNameB.trim()) return;
+    setActiveTab('compare');
     setCompareLoading(true);
     setComparisonResult(null);
     try {
@@ -355,6 +372,7 @@ export default function App() {
 
   const scrapeUrl = async () => {
     if (!urlInput.trim()) return;
+    setActiveTab('url');
     setUrlLoading(true);
     setUrlResult(null);
     setUrlError('');
@@ -481,15 +499,6 @@ export default function App() {
       setTimeout(() => setShowConfetti(false), 3500);
     }
   }, [result]);
-
-  // Auto-scroll to brand results when they arrive
-  useEffect(() => {
-    if (brandResult && brandResultRef.current) {
-      setTimeout(() => {
-        brandResultRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }, 100);
-    }
-  }, [brandResult]);
 
   const analyze = async () => {
     setLoading(true);
@@ -631,8 +640,35 @@ export default function App() {
               >
                 🗺️ Tour
               </button>
-              <button className="px-4 py-2 glass-btn rounded-full text-xs font-bold shadow-sm transition-all hover:scale-105 flex items-center gap-2">
-                <User size={14} /> Profile
+              <button
+                id="tour-live-news-btn"
+                onClick={() => { setNewsBrand(undefined); setIsNewsModalOpen(true); }}
+                className="px-4 py-2 glass-btn rounded-full text-xs font-bold shadow-sm transition-all hover:scale-105 flex items-center gap-2 text-cyan-600 dark:text-cyan-400"
+                title="View real-time ESG news & controversies"
+              >
+                <Newspaper size={14} /> Live News
+              </button>
+              <button
+                id="tour-profile-btn"
+                onClick={() => {
+                  if (currentUser) {
+                    setIsProfileModalOpen(true);
+                  } else {
+                    setIsAuthModalOpen(true);
+                  }
+                }}
+                className="px-4 py-2 glass-btn rounded-full text-xs font-bold shadow-sm transition-all hover:scale-105 flex items-center gap-2"
+              >
+                {currentUser ? (
+                  <>
+                    <span className="w-5 h-5 rounded-full bg-gradient-to-tr from-emerald-500 to-cyan-500 text-white text-[10px] font-black flex items-center justify-center">
+                      {currentUser.name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2)}
+                    </span>
+                    {currentUser.name.split(' ')[0]}
+                  </>
+                ) : (
+                  <><User size={14} /> Profile</>
+                )}
               </button>
             </div>
           </motion.header>
@@ -641,7 +677,13 @@ export default function App() {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
 
             {/* Input card */}
-            <GlassCard accent="indigo" className="p-8 flex flex-col h-full" overflowVisible>
+            <GlassCard
+              accent="indigo"
+              className={`p-8 flex flex-col h-full ${
+                activeTab === 'food_lobby' || activeTab === 'sector' ? 'col-span-1 md:col-span-2' : ''
+              }`}
+              overflowVisible
+            >
               {/* Tab Selector */}
               <div className="flex gap-1.5 mb-6 border-b border-white/20 dark:border-white/10 pb-4 select-none flex-wrap">
                 {([
@@ -650,6 +692,8 @@ export default function App() {
                   { id: 'compare', label: '⚖️ Compare', tourId: 'tour-tab-compare' },
                   { id: 'url',     label: '🔗 URL Scan', tourId: 'tour-tab-url'    },
                   { id: 'leaderboard', label: '🏆 Leaderboard', tourId: 'tour-tab-leaderboard' },
+                  { id: 'sector',  label: '🌾 Food Sectors', tourId: 'tour-tab-sector' },
+                  { id: 'food_lobby', label: '🏛️ Food Lobby Exposé', tourId: 'tour-tab-food-lobby' },
                 ] as const).map(tab => (
                   <button
                     key={tab.id}
@@ -965,7 +1009,11 @@ export default function App() {
                     💡 <strong>Pro Tip:</strong> Search for a brand in the <strong>Brand</strong> tab to increment its analysis counter and impact its ranking!
                   </div>
                 </div>
-              ) : (
+              ) : activeTab === 'food_lobby' ? (
+                <FoodLobbyExpose onAnalyzeBrand={(bName) => triggerBrandAssess(bName)} />
+              ) : activeTab === 'sector' ? (
+                <SectorDashboard />
+              ) : activeTab === 'brand' ? (
                 <div className="flex flex-col flex-1 justify-between">
                   <div>
                     <h2 className="text-xl font-bold mb-2">Assess Brand Trustworthiness</h2>
@@ -998,10 +1046,13 @@ export default function App() {
                             key={b}
                             onClick={() => {
                               setBrandName(b);
-                              setActiveTab('brand');
                               triggerBrandAssess(b);
                             }}
-                            className="px-3.5 py-2 rounded-xl text-xs font-bold bg-white/40 dark:bg-slate-800/40 hover:bg-emerald-500/10 dark:hover:bg-emerald-500/10 hover:text-emerald-600 border border-white/40 dark:border-white/10 transition-all hover:scale-[1.03]"
+                            className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all hover:scale-[1.03] ${
+                              brandName.toLowerCase() === b.toLowerCase() && brandResult
+                                ? 'bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border border-emerald-500/40 shadow-sm'
+                                : 'bg-white/40 dark:bg-slate-800/40 hover:bg-emerald-500/10 dark:hover:bg-emerald-500/10 hover:text-emerald-600 border border-white/40 dark:border-white/10'
+                            }`}
                           >
                             {b}
                           </button>
@@ -1042,128 +1093,224 @@ export default function App() {
                     </motion.button>
                   </div>
                 </div>
-              )}
+              ) : null}
             </GlassCard>
 
-            {/* Right panel: Chat or Leaderboard */}
-            <div ref={chatSectionRef} className="h-full">
-              {activeTab === 'leaderboard' ? (
-                <GlassCard accent="emerald" className="p-8 flex flex-col h-full overflow-y-auto max-h-[600px]">
-                  {leaderboardLoading ? (
-                    <div className="flex flex-col items-center justify-center flex-1 py-12">
-                      <motion.div
-                        animate={{ rotate: 360 }}
-                        transition={{ repeat: Infinity, duration: 1, ease: 'linear' }}
-                        className="w-8 h-8 border-4 border-emerald-500 border-t-transparent rounded-full mb-3"
-                      />
-                      <p className="text-sm text-slate-500 font-bold">Fetching leaderboard...</p>
-                    </div>
-                  ) : (
-                    <div className="space-y-6">
-                      {/* Champions */}
-                      <div>
-                        <h3 className="text-sm font-extrabold uppercase tracking-widest text-emerald-500 mb-3 flex items-center gap-1.5 select-none">
-                          🏆 Champions Board (Trusted)
-                        </h3>
-                        <div className="space-y-2">
-                          {(leaderboardData?.champions || []).map((b, idx) => (
-                            <div key={b.brand_name} className="flex items-center justify-between p-3.5 rounded-2xl bg-emerald-500/5 border border-emerald-500/10 hover:border-emerald-500/20 transition-all">
-                              <div className="flex items-center gap-3">
-                                <span className="w-6 h-6 rounded-full bg-emerald-500/10 text-emerald-500 font-black text-xs flex items-center justify-center">
-                                  {idx + 1}
-                                </span>
-                                <div>
-                                  <span className="font-bold text-slate-800 dark:text-slate-200">{b.brand_name}</span>
-                                  <span className="text-[10px] text-slate-400 block">{b.analysis_count} community scans</span>
+            {/* Right panel: Chat or Leaderboard (hidden for full-width food_lobby and sector views) */}
+            {activeTab !== 'food_lobby' && activeTab !== 'sector' && (
+              <div ref={chatSectionRef} className="h-full">
+                {activeTab === 'leaderboard' ? (
+                  <GlassCard accent="emerald" className="p-8 flex flex-col h-full overflow-y-auto max-h-[600px]">
+                    {leaderboardLoading ? (
+                      <div className="flex flex-col items-center justify-center flex-1 py-12">
+                        <motion.div
+                          animate={{ rotate: 360 }}
+                          transition={{ repeat: Infinity, duration: 1, ease: 'linear' }}
+                          className="w-8 h-8 border-4 border-emerald-500 border-t-transparent rounded-full mb-3"
+                        />
+                        <p className="text-sm text-slate-500 font-bold">Fetching leaderboard...</p>
+                      </div>
+                    ) : (
+                      <div className="space-y-6">
+                        {/* Champions */}
+                        <div>
+                          <h3 className="text-sm font-extrabold uppercase tracking-widest text-emerald-500 mb-3 flex items-center gap-1.5 select-none">
+                            🏆 Champions Board (Trusted)
+                          </h3>
+                          <div className="space-y-2">
+                            {(leaderboardData?.champions || []).map((b, idx) => (
+                              <div key={b.brand_name} className="flex items-center justify-between p-3.5 rounded-2xl bg-emerald-500/5 border border-emerald-500/10 hover:border-emerald-500/20 transition-all">
+                                <div className="flex items-center gap-3">
+                                  <span className="w-6 h-6 rounded-full bg-emerald-500/10 text-emerald-500 font-black text-xs flex items-center justify-center">
+                                    {idx + 1}
+                                  </span>
+                                  <div>
+                                    <span className="font-bold text-slate-800 dark:text-slate-200">{b.brand_name}</span>
+                                    <span className="text-[10px] text-slate-400 block">{b.analysis_count} community scans</span>
+                                  </div>
+                                </div>
+                                <div className="flex items-center gap-2">
+                                  <span className="text-xs font-black text-emerald-500 bg-emerald-500/10 px-2.5 py-1 rounded-full">{b.trust_score}/100</span>
+                                  <button
+                                    onClick={() => { setBrandName(b.brand_name); setActiveTab('brand'); triggerBrandAssess(b.brand_name); }}
+                                    className="p-1 text-xs text-slate-400 hover:text-slate-655 dark:hover:text-slate-200 transition-colors"
+                                    title="Check Brand Details"
+                                  >
+                                    🔍
+                                  </button>
                                 </div>
                               </div>
-                              <div className="flex items-center gap-2">
-                                <span className="text-xs font-black text-emerald-500 bg-emerald-500/10 px-2.5 py-1 rounded-full">{b.trust_score}/100</span>
-                                <button
-                                  onClick={() => { setBrandName(b.brand_name); setActiveTab('brand'); triggerBrandAssess(b.brand_name); }}
-                                  className="p-1 text-xs text-slate-400 hover:text-slate-655 dark:hover:text-slate-200 transition-colors"
-                                  title="Check Brand Details"
-                                >
-                                  🔍
-                                </button>
-                              </div>
-                            </div>
-                          ))}
+                            ))}
+                          </div>
                         </div>
-                      </div>
 
-                      {/* Hall of Shame */}
-                      <div>
-                        <h3 className="text-sm font-extrabold uppercase tracking-widest text-red-500 mb-3 flex items-center gap-1.5 select-none">
-                          😈 Hall of Shame (Warnings)
-                        </h3>
-                        <div className="space-y-2">
-                          {(leaderboardData?.hallOfShame || []).map((b, idx) => (
-                            <div key={b.brand_name} className="flex items-center justify-between p-3.5 rounded-2xl bg-red-500/5 border border-red-500/10 hover:border-red-500/20 transition-all">
-                              <div className="flex items-center gap-3">
-                                <span className="w-6 h-6 rounded-full bg-red-500/10 text-red-500 font-black text-xs flex items-center justify-center">
-                                  {idx + 1}
-                                </span>
-                                <div>
-                                  <span className="font-bold text-slate-800 dark:text-slate-200">{b.brand_name}</span>
-                                  <span className="text-[10px] text-slate-400 block">{b.analysis_count} community scans</span>
+                        {/* Hall of Shame */}
+                        <div>
+                          <h3 className="text-sm font-extrabold uppercase tracking-widest text-red-500 mb-3 flex items-center gap-1.5 select-none">
+                            😈 Hall of Shame (Warnings)
+                          </h3>
+                          <div className="space-y-2">
+                            {(leaderboardData?.hallOfShame || []).map((b, idx) => (
+                              <div key={b.brand_name} className="flex items-center justify-between p-3.5 rounded-2xl bg-red-500/5 border border-red-500/10 hover:border-red-500/20 transition-all">
+                                <div className="flex items-center gap-3">
+                                  <span className="w-6 h-6 rounded-full bg-red-500/10 text-red-500 font-black text-xs flex items-center justify-center">
+                                    {idx + 1}
+                                  </span>
+                                  <div>
+                                    <span className="font-bold text-slate-800 dark:text-slate-200">{b.brand_name}</span>
+                                    <span className="text-[10px] text-slate-400 block">{b.analysis_count} community scans</span>
+                                  </div>
+                                </div>
+                                <div className="flex items-center gap-2">
+                                  <span className="text-xs font-black text-red-500 bg-red-500/10 px-2.5 py-1 rounded-full">{b.trust_score}/100</span>
+                                  <button
+                                    onClick={() => { setBrandName(b.brand_name); setActiveTab('brand'); triggerBrandAssess(b.brand_name); }}
+                                    className="p-1 text-xs text-slate-400 hover:text-slate-655 dark:hover:text-slate-200 transition-colors"
+                                    title="Check Brand Details"
+                                  >
+                                    🔍
+                                  </button>
                                 </div>
                               </div>
-                              <div className="flex items-center gap-2">
-                                <span className="text-xs font-black text-red-500 bg-red-500/10 px-2.5 py-1 rounded-full">{b.trust_score}/100</span>
-                                <button
-                                  onClick={() => { setBrandName(b.brand_name); setActiveTab('brand'); triggerBrandAssess(b.brand_name); }}
-                                  className="p-1 text-xs text-slate-400 hover:text-slate-655 dark:hover:text-slate-200 transition-colors"
-                                  title="Check Brand Details"
-                                >
-                                  🔍
-                                </button>
-                              </div>
-                            </div>
-                          ))}
+                            ))}
+                          </div>
                         </div>
-                      </div>
 
-                      {/* Most Analyzed */}
-                      <div>
-                        <h3 className="text-sm font-extrabold uppercase tracking-widest text-indigo-500 mb-3 flex items-center gap-1.5 select-none">
-                          📊 Most Analyzed Brands
-                        </h3>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                          {(leaderboardData?.mostAnalyzed || []).map((b) => (
-                            <div key={b.brand_name} className="p-3 rounded-2xl bg-white/40 dark:bg-slate-800/40 border border-white/20 dark:border-white/10 flex items-center justify-between hover:scale-[1.01] transition-transform">
-                              <div className="min-w-0 flex-1 pr-2">
-                                <span className="font-bold text-xs text-slate-800 dark:text-slate-200 block truncate">{b.brand_name}</span>
-                                <span className="text-[9px] font-medium text-slate-400 block">{b.analysis_count} scans</span>
+                        {/* Most Analyzed */}
+                        <div>
+                          <h3 className="text-sm font-extrabold uppercase tracking-widest text-indigo-500 mb-3 flex items-center gap-1.5 select-none">
+                            📊 Most Analyzed Brands
+                          </h3>
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            {(leaderboardData?.mostAnalyzed || []).map((b) => (
+                              <div key={b.brand_name} className="p-3 rounded-2xl bg-white/40 dark:bg-slate-800/40 border border-white/20 dark:border-white/10 flex items-center justify-between hover:scale-[1.01] transition-transform">
+                                <div className="min-w-0 flex-1 pr-2">
+                                  <span className="font-bold text-xs text-slate-800 dark:text-slate-200 block truncate">{b.brand_name}</span>
+                                  <span className="text-[9px] font-medium text-slate-400 block">{b.analysis_count} scans</span>
+                                </div>
+                                <div className="flex items-center gap-1.5 shrink-0">
+                                  <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                                    b.status === 'Trusted' ? 'bg-emerald-500/10 text-emerald-500' :
+                                    b.status === 'Moderate' ? 'bg-amber-500/10 text-amber-500' :
+                                    'bg-red-500/10 text-red-500'
+                                  }`}>
+                                    {b.trust_score}
+                                  </span>
+                                  <button
+                                    onClick={() => { setBrandName(b.brand_name); setActiveTab('brand'); triggerBrandAssess(b.brand_name); }}
+                                    className="p-1 text-xs text-slate-400 hover:text-slate-655 dark:hover:text-slate-200 transition-colors"
+                                  >
+                                    🔍
+                                  </button>
+                                </div>
                               </div>
-                              <div className="flex items-center gap-1.5 shrink-0">
-                                <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                                  b.status === 'Trusted' ? 'bg-emerald-500/10 text-emerald-500' :
-                                  b.status === 'Moderate' ? 'bg-amber-500/10 text-amber-500' :
-                                  'bg-red-500/10 text-red-500'
-                                }`}>
-                                  {b.trust_score}
-                                </span>
-                                <button
-                                  onClick={() => { setBrandName(b.brand_name); setActiveTab('brand'); triggerBrandAssess(b.brand_name); }}
-                                  className="p-1 text-xs text-slate-400 hover:text-slate-655 dark:hover:text-slate-200 transition-colors"
-                                >
-                                  🔍
-                                </button>
-                              </div>
-                            </div>
-                          ))}
+                            ))}
+                          </div>
                         </div>
                       </div>
-                    </div>
-                  )}
-                </GlassCard>
-              ) : (
-                <GlassCard accent="indigo" className="h-full">
-                  <Chat />
-                </GlassCard>
-              )}
-            </div>
+                    )}
+                  </GlassCard>
+                ) : activeTab === 'brand' && (brandResult || brandLoading) ? (
+                  <GlassCard accent={brandResult ? (brandResult.status === 'Trusted' ? 'emerald' : brandResult.status === 'Moderate' ? 'amber' : 'red') : 'indigo'} className="p-6 md:p-8 flex flex-col h-full overflow-y-auto max-h-[600px]">
+                    {brandLoading ? (
+                      <div className="flex flex-col items-center justify-center flex-1 py-16">
+                        <motion.div
+                          animate={{ rotate: 360 }}
+                          transition={{ repeat: Infinity, duration: 1, ease: 'linear' }}
+                          className="w-10 h-10 border-4 border-emerald-500 border-t-transparent rounded-full mb-4"
+                        />
+                        <p className="text-base font-bold text-slate-700 dark:text-slate-200">Assessing Brand Trustworthiness...</p>
+                        <p className="text-xs text-slate-400 mt-1">Analyzing ESG reports, certifications & history...</p>
+                      </div>
+                    ) : brandResult ? (
+                      <div className="space-y-5">
+                        {/* Brand Header */}
+                        <div className="flex justify-between items-start gap-4">
+                          <div>
+                            <span className="text-[10px] font-extrabold uppercase tracking-widest text-emerald-500 block mb-1">Brand Assessment</span>
+                            <h2 className="text-2xl font-black tracking-tight">{brandResult.brand_name}</h2>
+                          </div>
+                          <button
+                            onClick={() => generatePDF(brandResult, '')}
+                            className="px-3.5 py-1.5 glass-btn rounded-full text-xs font-bold text-indigo-700 dark:text-indigo-300 transition-all hover:scale-105 shrink-0"
+                          >
+                            📄 Report
+                          </button>
+                        </div>
+
+                        {/* Trust Score Ring */}
+                        <div className="flex flex-col items-center p-4 rounded-2xl bg-white/30 dark:bg-slate-800/30 border border-white/20 dark:border-white/10">
+                          <BrandScoreRing score={brandResult.trust_score} status={brandResult.status} />
+                        </div>
+
+                        {/* Summary */}
+                        <div className="p-4 rounded-2xl bg-white/40 dark:bg-slate-800/40 border border-white/30 dark:border-white/10">
+                          <h3 className="font-bold text-slate-400 dark:text-slate-500 uppercase text-[10px] tracking-widest mb-1.5 select-none">
+                            Sustainability Summary
+                          </h3>
+                          <p className="text-xs leading-relaxed text-slate-700 dark:text-slate-200 font-medium">
+                            {brandResult.summary}
+                          </p>
+                        </div>
+
+                        {/* Certifications */}
+                        <div>
+                          <h3 className="font-bold text-slate-400 dark:text-slate-500 uppercase text-[10px] tracking-widest mb-2 select-none">
+                            Verified Certifications
+                          </h3>
+                          {brandResult.verified_certifications && brandResult.verified_certifications.length > 0 ? (
+                            <div className="flex flex-wrap gap-1.5 select-none">
+                              {brandResult.verified_certifications.map((c, i) => (
+                                <span key={i} className="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 border border-emerald-500/20 shadow-sm flex items-center gap-1">
+                                  <CheckCircle2 size={12} className="text-emerald-500 shrink-0" />
+                                  {c}
+                                </span>
+                              ))}
+                            </div>
+                          ) : (
+                            <span className="text-xs text-slate-400 italic">No eco-certifications logged.</span>
+                          )}
+                        </div>
+
+                        {/* Pros & Cons */}
+                        <div className="grid grid-cols-1 gap-3">
+                          <div className="p-4 rounded-2xl bg-emerald-500/5 dark:bg-emerald-500/[0.02] border border-emerald-500/20 dark:border-emerald-500/10">
+                            <h4 className="font-bold text-emerald-800 dark:text-emerald-300 uppercase text-[10px] tracking-widest mb-2 flex items-center gap-1 select-none">
+                              <Check size={14} className="text-emerald-500 shrink-0" /> Positive Contributions
+                            </h4>
+                            <ul className="space-y-1.5">
+                              {brandResult.pros.map((pro, i) => (
+                                <li key={i} className="text-xs leading-relaxed text-slate-700 dark:text-slate-350 flex items-start gap-1.5">
+                                  <span className="text-emerald-500 mt-0.5">•</span>
+                                  <span>{pro}</span>
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                          <div className="p-4 rounded-2xl bg-red-500/5 dark:bg-red-500/[0.02] border border-red-500/20 dark:border-red-500/10">
+                            <h4 className="font-bold text-red-800 dark:text-red-300 uppercase text-[10px] tracking-widest mb-2 flex items-center gap-1 select-none">
+                              <X size={12} className="text-red-500 shrink-0" /> Concerns & Criticisms
+                            </h4>
+                            <ul className="space-y-1.5">
+                              {brandResult.cons.map((con, i) => (
+                                <li key={i} className="text-xs leading-relaxed text-slate-700 dark:text-slate-350 flex items-start gap-1.5">
+                                  <span className="text-red-500 mt-0.5">•</span>
+                                  <span>{con}</span>
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        </div>
+                      </div>
+                    ) : null}
+                  </GlassCard>
+                ) : (
+                  <GlassCard accent="indigo" className="h-full">
+                    <Chat />
+                  </GlassCard>
+                )}
+              </div>
+            )}
 
             {/* ── Results ────────────────────────────────────────── */}
             <AnimatePresence>
@@ -1563,6 +1710,12 @@ export default function App() {
                         <h2 className="text-2xl font-bold flex items-center gap-2">
                           Brand Assessment: <span className="bg-gradient-to-r from-emerald-500 to-cyan-500 bg-clip-text text-transparent">{brandResult.brand_name}</span>
                         </h2>
+                        <button
+                          onClick={() => { setNewsBrand(brandResult.brand_name); setIsNewsModalOpen(true); }}
+                          className="mt-1.5 inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 border border-cyan-500/20 hover:bg-cyan-500/20 transition-all"
+                        >
+                          <Newspaper size={13} /> View Live Eco News for {brandResult.brand_name} →
+                        </button>
                         <p className="text-slate-500 dark:text-slate-400 text-sm mt-1 font-medium">
                           {new Date(brandResult.timestamp).toLocaleString()}
                         </p>
@@ -1873,6 +2026,23 @@ export default function App() {
 
       <ScoreModal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} />
       {isHistoryLogOpen && <HistoryLog history={history} onClose={() => setIsHistoryLogOpen(false)} />}
+      <NewsModal isOpen={isNewsModalOpen} onClose={() => setIsNewsModalOpen(false)} initialBrand={newsBrand} />
+      <ProfileModal
+        isOpen={isProfileModalOpen}
+        onClose={() => setIsProfileModalOpen(false)}
+        onStartQuiz={() => setIsQuizOpen(true)}
+        quizScore={quizScore}
+        unlockedBadge={quizBadge}
+        historyCount={history.length}
+      />
+      <GreenwashingQuiz
+        isOpen={isQuizOpen}
+        onClose={() => setIsQuizOpen(false)}
+        onQuizComplete={(score, badge) => {
+          setQuizScore(score);
+          setQuizBadge(badge);
+        }}
+      />
     </div>
   );
 }

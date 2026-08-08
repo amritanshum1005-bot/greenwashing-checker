@@ -369,7 +369,6 @@ const FloatingParticles = ({ restrictedAreas, theme }: FloatingParticlesProps) =
       });
 
       drawConnections(particles);
-      drawCursorHalo(t);
       updateRipples();
 
       animId = requestAnimationFrame(animate);

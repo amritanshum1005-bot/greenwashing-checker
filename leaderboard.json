@@ -137,15 +137,15 @@
       "brand_name": "Red Bull",
       "trust_score": 45,
       "status": "Moderate",
-      "analysis_count": 202,
-      "last_analyzed": "2026-07-20T10:18:56.580Z"
+      "analysis_count": 214,
+      "last_analyzed": "2026-07-24T06:24:51.302Z"
     },
     "Amul Dahi": {
       "brand_name": "Amul Dahi",
-      "trust_score": 52,
+      "trust_score": 65,
       "status": "Moderate",
-      "analysis_count": 3,
-      "last_analyzed": "2026-07-20T10:17:33.399Z"
+      "analysis_count": 7,
+      "last_analyzed": "2026-07-23T11:19:47.507Z"
     }
   }
 }

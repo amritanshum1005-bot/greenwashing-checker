@@ -264,6 +264,38 @@ export const localBrandsDb: Record<string, BrandAssessment> = {
       "Minimal public disclosure regarding carbon emissions or water stewardship goals"
     ],
     verified_certifications: []
+  },
+  "organic india": {
+    brand_name: "Organic India",
+    trust_score: 92,
+    status: "Trusted",
+    summary: "Organic India is a pioneer in regenerative organic agriculture and herbal products in India. They work with thousands of small family farmers, utilizing sustainable farming practices without synthetic chemicals.",
+    pros: [
+      "USDA Organic, India Organic, and Fairtrade certified products",
+      "Promotes regenerative organic farming and soil health",
+      "Empowers thousands of rural Indian smallholder farmers with fair compensation"
+    ],
+    cons: [
+      "Glass bottle tea packaging is heavier for transport, contributing to shipping emissions",
+      "Some individual tea bags still use outer foil envelopes for freshness"
+    ],
+    verified_certifications: ["USDA Organic", "India Organic", "Fairtrade Certified", "Control Union"]
+  },
+  "organic tattva": {
+    brand_name: "Organic Tattva",
+    trust_score: 88,
+    status: "Trusted",
+    summary: "Organic Tattva is a leading Indian organic food brand offering chemical-free staples, pulses, and spices. All products undergo rigorous chemical testing and hold key organic certifications.",
+    pros: [
+      "100% pesticide and chemical fertilizer free produce",
+      "Certified under NPOP (India Organic) and USDA Organic standards",
+      "End-to-end farm traceability and lab testing for batch safety"
+    ],
+    cons: [
+      "Plastic pouch packaging for grains and pulses remains non-biodegradable",
+      "Higher price point compared to conventional grocery staples"
+    ],
+    verified_certifications: ["India Organic", "USDA Organic", "Jaivik Bharat"]
   }
 };
 
