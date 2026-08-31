@@ -1,4 +1,6 @@
 import React, { useState } from 'react';
+import { TrueGreenUser, updateUserQuiz } from '../lib/auth';
+import { playBadgeUnlock } from '../lib/sound_fx';
 import { motion, AnimatePresence } from 'motion/react';
 import { X, Trophy, CheckCircle2, AlertTriangle, HelpCircle, RotateCcw, Share2, Award, Sparkles, ArrowRight } from 'lucide-react';
 import Confetti from './Confetti';
@@ -98,6 +100,7 @@ export default function GreenwashingQuiz({ isOpen, onClose, onQuizComplete }: Gr
       const finalScore = score + (selectedAnswer === currentQ.isGreenwashing ? 1 : 0);
       const badge = finalScore >= 5 ? 'Greenwashing Master 🏆' : finalScore >= 3 ? 'Eco Detective 🕵️‍♂️' : 'Eco Trainee 🌱';
       setShowConfetti(true);
+      playBadgeUnlock();
       if (onQuizComplete) onQuizComplete(finalScore, badge);
     }
   };

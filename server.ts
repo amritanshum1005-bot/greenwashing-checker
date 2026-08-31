@@ -11,6 +11,7 @@ import { verifyCertifications } from "./src/lib/verifier";
 import { calculateRisk } from "./src/lib/classifier";
 import { assessBrandLocally, localBrandsDb } from "./src/lib/brand_assessor";
 import multer from "multer";
+import os from "os";
 
 // ── Leaderboard helpers ─────────────────────────────────────────────
 const LEADERBOARD_PATH = path.join(process.cwd(), "leaderboard.json");
@@ -333,14 +334,18 @@ Return the response in valid JSON matching this schema:
     }
   });
 
-  // API route for image analysis
-  app.post("/api/analyze-image", upload.single("image"), async (req, res) => {
-    if (!req.file) return res.status(400).json({ error: "No image uploaded" });
+  // API route for image & document multimodal analysis (supports images, barcodes, PDF spec sheets)
+  app.post("/api/analyze-image", upload.any(), async (req, res) => {
+    const files = req.files as Express.Multer.File[] | undefined;
+    const file = files && files.length > 0 ? files[0] : (req as any).file;
+    if (!file) return res.status(400).json({ error: "No image or document uploaded" });
 
     try {
-      const imageBase64 = req.file.buffer.toString("base64");
-      const prompt = `Analyze this product label image:
-1. Extract the text of any product descriptions, label details, ingredient list, or other text visible in the image. Return this extracted text as the "description" value.
+      const fileBase64 = file.buffer.toString("base64");
+      const mimeType = file.mimetype || "image/jpeg";
+      const isPdf = mimeType.includes("pdf");
+      const prompt = `Analyze this product label, barcode, ingredient list, or ESG document/spec sheet:
+1. Extract the text of any product descriptions, label details, ingredient list, barcode numbers, or document claims. Return this extracted text as the "description" value.
 2. Identify any environmental, sustainability, or natural claims (e.g., "organic", "eco-friendly", "sustainable").
 3. Identify any recognized environmental certifications (e.g., "USDA Organic", "FSC", "EcoCert").
 4. Assess the risk of greenwashing as "Low", "Medium", or "High" based on claims vs. verifiable certifications.
@@ -402,7 +407,7 @@ Return the response in valid JSON format matching this schema:
             body: JSON.stringify({
               model: LLAVA_MODEL,
               prompt: prompt,
-              images: [imageBase64],
+              images: [fileBase64],
               stream: false,
               format: "json"
             })
@@ -430,7 +435,7 @@ Return the response in valid JSON format matching this schema:
           {
             role: "user", parts: [
               { text: prompt },
-              { inlineData: { data: imageBase64, mimeType: req.file.mimetype } }
+              { inlineData: { data: fileBase64, mimeType: mimeType } }
             ]
           }
         ],
@@ -847,8 +852,8 @@ Return valid JSON without markdown wrapping.`;
         title: query ? `Environmental Impact Report: ${query} ESG Performance Audit` : 'EU Passes Strict New Directives Banning Generic "Eco-Friendly" Claims Without Proof',
         source: 'Reuters ESG',
         date: '2 hours ago',
-        snippet: query 
-          ? `Recent regulatory analysis reviews ${query}'s supply chain carbon footprint, packaging recyclability commitments, and green advertising compliance.` 
+        snippet: query
+          ? `Recent regulatory analysis reviews ${query}'s supply chain carbon footprint, packaging recyclability commitments, and green advertising compliance.`
           : 'The European Parliament has approved new rules prohibiting companies from using terms like "green", "natural", or "climate neutral" unless backed by verified environmental performance.',
         url: 'https://reuters.com',
         brand: query || undefined,
@@ -910,8 +915,23 @@ Return valid JSON without markdown wrapping.`;
     });
   }
 
+  // Auto-detect local network IP for phone access
+  const networkInterfaces = os.networkInterfaces();
+  let localIP = "localhost";
+  for (const iface of Object.values(networkInterfaces)) {
+    if (!iface) continue;
+    for (const alias of iface) {
+      if (alias.family === "IPv4" && !alias.internal) {
+        localIP = alias.address;
+        break;
+      }
+    }
+    if (localIP !== "localhost") break;
+  }
+
   app.listen(PORT, "0.0.0.0", () => {
-    console.log(`Server running on port ${PORT}`);
+    console.log(`🌿 TrueGreen AI running locally at: http://localhost:${PORT}`);
+    console.log(`📱 Open on your phone (same Wi-Fi): http://${localIP}:${PORT}`);
   });
 }
 

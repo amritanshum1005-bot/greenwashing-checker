@@ -54,9 +54,13 @@
 
 
 /* ── Smooth scrollbar ──────────────────────────────────────────── */
-::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar { width: 6px; height: 6px; }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: #10b981; border-radius: 3px; }
+
+/* Hide scrollbar for mobile clean tab scrolling */
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
 /* ── Gradient title ────────────────────────────────────────────── */
 .gradient-text {

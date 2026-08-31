@@ -15,6 +15,7 @@ const CustomTooltip = ({
   step,
   backProps,
   closeProps,
+  skipProps,
   primaryProps,
   tooltipProps,
   size,
@@ -133,7 +134,7 @@ const CustomTooltip = ({
         >
           {/* Skip / Close */}
           <button
-            {...closeProps}
+            {...skipProps}
             style={{
               background: 'transparent',
               border: 'none',
@@ -153,6 +154,7 @@ const CustomTooltip = ({
           >
             Skip tour
           </button>
+
 
           <div style={{ display: 'flex', gap: '8px' }}>
             {index > 0 && (
@@ -230,7 +232,7 @@ const TOUR_STEPS: Step[] = [
     target: '#tour-tab-product',
     title: '🍃 Product Analyzer',
     content:
-      'Paste any product description, upload a label photo, or use your camera to scan a package. Get an instant Risk Score, Greenwashing Sins breakdown, and verified eco alternatives.',
+      'Paste any product description, drag & drop a PDF spec sheet, upload a label photo, or use your camera to scan a package. Get an instant Risk Score, Greenwashing Sins breakdown, and verified eco alternatives.',
     placement: 'bottom' as Placement,
     skipBeacon: true,
   },
@@ -275,10 +277,18 @@ const TOUR_STEPS: Step[] = [
     skipBeacon: true,
   },
   {
-    target: '#tour-upload-btn',
-    title: '📸 Image & Camera Upload',
+    target: '#tour-tab-food-lobby',
+    title: '🏛️ Food Lobby Exposé',
     content:
-      'Scan product labels directly from your phone camera or upload from your gallery. Our AI reads packaging claims and flags suspicious green language in seconds.',
+      'Expose corporate food lobby tactics, Ultra-Processed Food (UPF) greenwashing, sugar lobby marketing, and active ESG lawsuits across major food conglomerates (Nestlé, PepsiCo, Unilever, etc.).',
+    placement: 'bottom' as Placement,
+    skipBeacon: true,
+  },
+  {
+    target: '#tour-upload-btn',
+    title: '📸 Live AR Camera & Multimodal Upload',
+    content:
+      'Launch our Live AR Camera Scanner with target reticle and laser beam animation to snap product labels & barcodes! You can also drag & drop PDF spec sheets, ingredient disclosures, or images.',
     placement: 'top' as Placement,
     skipBeacon: true,
   },
@@ -308,9 +318,9 @@ const TOUR_STEPS: Step[] = [
   },
   {
     target: '#tour-profile-btn',
-    title: '👤 Profile & Eco Badges',
+    title: '👤 Profile & Sign-In Access',
     content:
-      'View your sustainability audit history, unlock eco achievement badges, and access the 🎮 "Can You Spot Greenwashing?" quiz. Earn titles like "Eco Detective" or "Greenwashing Master"!',
+      'Click here anytime to open your profile section, sign in or switch accounts, track audit counts, unlock eco achievement badges, and play the 🎮 "Can You Spot Greenwashing?" challenge!',
     placement: 'bottom' as Placement,
     skipBeacon: true,
   },
@@ -348,10 +358,13 @@ const OnboardingTour: React.FC<OnboardingTourProps> = ({ run: runProp, onFinish 
 
   const handleEvent = useCallback(
     (data: EventData) => {
-      const { status } = data;
+      const { status, action, type } = data;
       if (
         status === STATUS.FINISHED ||
-        status === STATUS.SKIPPED
+        status === STATUS.SKIPPED ||
+        action === 'skip' ||
+        action === 'close' ||
+        type === 'tour:end'
       ) {
         setRun(false);
         localStorage.setItem(TOUR_DONE_KEY, 'true');
@@ -360,6 +373,7 @@ const OnboardingTour: React.FC<OnboardingTourProps> = ({ run: runProp, onFinish 
     },
     [onFinish]
   );
+
 
   if (!mounted) return null;
 

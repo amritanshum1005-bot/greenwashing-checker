@@ -144,8 +144,15 @@
       "brand_name": "Amul Dahi",
       "trust_score": 65,
       "status": "Moderate",
-      "analysis_count": 7,
-      "last_analyzed": "2026-07-23T11:19:47.507Z"
+      "analysis_count": 8,
+      "last_analyzed": "2026-08-31T18:09:53.125Z"
+    },
+    "Pepsi": {
+      "brand_name": "Pepsi",
+      "trust_score": 22,
+      "status": "Warning",
+      "analysis_count": 1,
+      "last_analyzed": "2026-08-08T20:18:12.655Z"
     }
   }
 }

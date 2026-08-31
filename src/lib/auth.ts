@@ -85,6 +85,37 @@ export function loginUser(
   return { ok: true, user };
 }
 
+export function socialLoginUser(
+  provider: 'google' | 'apple'
+): { ok: boolean; user: TrueGreenUser } {
+  const users = loadUsers();
+  const profiles = {
+    google: { name: 'Alex Green (Google)', email: 'alex.green@gmail.com' },
+    apple: { name: 'Jordan Eco (Apple)', email: 'jordan.eco@icloud.com' },
+  };
+
+  const profile = profiles[provider];
+  const key = profile.email.toLowerCase().trim();
+
+  let user = users[key];
+  if (!user) {
+    user = {
+      id: Math.random().toString(36).slice(2),
+      name: profile.name,
+      email: key,
+      passwordHash: 'social_oauth_session',
+      joinedAt: new Date().toISOString(),
+      quizScore: 0,
+      quizBadge: 'Eco Pioneer 🌟',
+    };
+    users[key] = user;
+    saveUsers(users);
+  }
+
+  localStorage.setItem(SESSION_KEY, key);
+  return { ok: true, user };
+}
+
 export function getSessionUser(): TrueGreenUser | null {
   const key = localStorage.getItem(SESSION_KEY);
   if (!key) return null;

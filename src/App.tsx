@@ -6,7 +6,7 @@
 import { motion, AnimatePresence } from 'motion/react';
 import React, { useState, useEffect, useRef, ChangeEvent } from 'react';
 import { PieChart, Pie, Cell, ResponsiveContainer, Legend, Tooltip } from 'recharts';
-import { User, Info, Share2, Leaf, Mic, Clock, CheckCircle2, AlertTriangle, Check, X, ShieldAlert, ShieldCheck, Newspaper } from 'lucide-react';
+import { User, Info, Share2, Leaf, Mic, Clock, CheckCircle2, AlertTriangle, Check, X, ShieldAlert, ShieldCheck, Newspaper, Volume2, VolumeX } from 'lucide-react';
 import html2canvas from 'html2canvas';
 import { generatePDF } from './lib/pdf_generator';
 import FloatingParticles from './components/FloatingParticles';
@@ -21,8 +21,11 @@ import NewsModal from './components/NewsModal';
 import ProfileModal from './components/ProfileModal';
 import GreenwashingQuiz from './components/GreenwashingQuiz';
 import AuthModal from './components/AuthModal';
+import CameraScannerModal from './components/CameraScannerModal';
 import { FoodLobbyExpose } from './components/FoodLobbyExpose';
+import { VoiceAssistantModal } from './components/VoiceAssistantModal';
 import { getSessionUser, logoutUser, updateUserQuiz, type TrueGreenUser } from './lib/auth';
+import { isSoundEnabled, setSoundEnabled, playAnalysisSuccess, playRiskAlert, playButtonClick } from './lib/sound_fx';
 
 
 async function fetchWithRetry(url: string, options: RequestInit, retries = 1, delay = 500): Promise<Response> {
@@ -229,6 +232,10 @@ export default function App() {
   const [isChartVisible, setIsChartVisible] = useState(false);
   const [isListening, setIsListening] = useState(false);
   const [showConfetti, setShowConfetti] = useState(false);
+  const [soundOn, setSoundOn] = useState(() => isSoundEnabled());
+  const [isCameraScannerOpen, setIsCameraScannerOpen] = useState(false);
+  const [isVoiceAssistantOpen, setIsVoiceAssistantOpen] = useState(false);
+  const [scannedDocument, setScannedDocument] = useState<{ name: string; type: string; size: number } | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const cameraInputRef = useRef<HTMLInputElement>(null);
   const recognitionRef = useRef<any>(null);
@@ -396,13 +403,27 @@ export default function App() {
     }
   };
 
-  const processImageFile = async (file: File) => {
+  const processMultimodalFile = async (file: File) => {
     setLoading(true);
-    setScannedImage(URL.createObjectURL(file));
-    const { resizeImage } = await import('./utils/imageUtils');
-    const resizedBlob = await resizeImage(file, 800, 800);
+
+    const isPdfOrDoc = file.type.includes('pdf') || file.name.endsWith('.pdf') || file.type.startsWith('text/');
+    if (isPdfOrDoc) {
+      setScannedDocument({ name: file.name, type: file.type || 'PDF Document', size: file.size });
+      setScannedImage(null);
+    } else {
+      setScannedImage(URL.createObjectURL(file));
+      setScannedDocument(null);
+    }
+
     const formData = new FormData();
-    formData.append('image', resizedBlob, file.name);
+    if (!isPdfOrDoc && file.type.startsWith('image/')) {
+      const { resizeImage } = await import('./utils/imageUtils');
+      const resizedBlob = await resizeImage(file, 1024, 1024);
+      formData.append('file', resizedBlob, file.name);
+    } else {
+      formData.append('file', file, file.name);
+    }
+
     try {
       const response = await fetchWithRetry('/api/analyze-image', { method: 'POST', body: formData });
       const res = await response.json();
@@ -424,7 +445,7 @@ export default function App() {
     e.preventDefault();
     setIsDragging(false);
     const file = e.dataTransfer.files?.[0];
-    if (file && file.type.startsWith('image/')) processImageFile(file);
+    if (file) processMultimodalFile(file);
   };
 
   useEffect(() => {
@@ -492,13 +513,27 @@ export default function App() {
     }
   }, [theme]);
 
-  // Confetti burst on Low Risk result
+  // Audio & Confetti feedback on analysis result reveal
   useEffect(() => {
-    if (result?.risk_score === 'Low') {
-      setShowConfetti(true);
-      setTimeout(() => setShowConfetti(false), 3500);
+    if (result) {
+      if (result.risk_score === 'High') {
+        playRiskAlert();
+      } else {
+        playAnalysisSuccess();
+      }
+      if (result.risk_score === 'Low') {
+        setShowConfetti(true);
+        setTimeout(() => setShowConfetti(false), 3500);
+      }
     }
   }, [result]);
+
+  const toggleSound = () => {
+    const next = !soundOn;
+    setSoundOn(next);
+    setSoundEnabled(next);
+    if (next) playButtonClick();
+  };
 
   const analyze = async () => {
     setLoading(true);
@@ -521,7 +556,7 @@ export default function App() {
   const handleImageUpload = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (!file) return;
-    await processImageFile(file);
+    await processMultimodalFile(file);
     // Reset input so same file can be re-uploaded
     event.target.value = '';
   };
@@ -559,7 +594,7 @@ export default function App() {
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={{ duration: 0.8 }}
-        className="min-h-screen p-6 md:p-12 font-sans text-slate-900 dark:text-slate-100"
+        className="min-h-screen p-3 sm:p-6 md:p-12 font-sans text-slate-900 dark:text-slate-100"
       >
         <div className="max-w-7xl mx-auto">
           {/* ── Header ─────────────────────────────────────────── */}
@@ -568,10 +603,10 @@ export default function App() {
             initial={{ opacity: 0, y: -20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5 }}
-            className="mb-10 flex justify-between items-center"
+            className="mb-6 sm:mb-10 flex flex-col md:flex-row justify-between items-start md:items-center gap-4"
           >
             <div>
-              <h1 className="text-4xl font-bold tracking-tight flex items-center gap-3">
+              <h1 className="text-2xl sm:text-4xl font-bold tracking-tight flex items-center gap-2 sm:gap-3">
                 <motion.span
                   animate={{ rotate: [0, 10, -5, 0], scale: [1, 1.15, 1] }}
                   transition={{ repeat: Infinity, repeatDelay: 4, duration: 0.7 }}
@@ -614,9 +649,38 @@ export default function App() {
                 Verify Before You Buy
               </p>
             </div>
-            <div className="flex gap-2">
+            <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto pb-2 md:pb-0 no-scrollbar max-w-full shrink-0 flex-nowrap md:flex-wrap w-full md:w-auto text-nowrap">
+              <button
+                onClick={toggleSound}
+                className="px-3.5 py-2 glass-btn rounded-full text-xs font-bold shadow-sm transition-all hover:scale-105 flex items-center gap-1.5"
+                title={soundOn ? 'Sound FX Enabled' : 'Sound FX Muted'}
+              >
+                {soundOn ? (
+                  <>
+                    <Volume2 size={15} className="text-emerald-500" />
+                    <span className="hidden sm:inline">Sound On</span>
+                  </>
+                ) : (
+                  <>
+                    <VolumeX size={15} className="text-slate-400" />
+                    <span className="hidden sm:inline">Muted</span>
+                  </>
+                )}
+              </button>
+              <button
+                onClick={() => {
+                  playButtonClick();
+                  setIsVoiceAssistantOpen(true);
+                }}
+                className="px-3.5 py-2 glass-btn rounded-full text-xs font-bold shadow-sm transition-all hover:scale-105 flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 bg-emerald-500/10"
+                title="Hands-Free Voice Assistant"
+              >
+                <Mic size={15} className="animate-pulse text-emerald-500" />
+                <span>Ask TG</span>
+              </button>
               <button
                 onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}
+
                 className="px-4 py-2 glass-btn rounded-full text-xs font-bold shadow-sm transition-all hover:scale-105"
               >
                 {theme === 'light' ? '🌙 Dark' : '☀️ Light'}
@@ -651,11 +715,7 @@ export default function App() {
               <button
                 id="tour-profile-btn"
                 onClick={() => {
-                  if (currentUser) {
-                    setIsProfileModalOpen(true);
-                  } else {
-                    setIsAuthModalOpen(true);
-                  }
+                  setIsProfileModalOpen(true);
                 }}
                 className="px-4 py-2 glass-btn rounded-full text-xs font-bold shadow-sm transition-all hover:scale-105 flex items-center gap-2"
               >
@@ -679,13 +739,13 @@ export default function App() {
             {/* Input card */}
             <GlassCard
               accent="indigo"
-              className={`p-8 flex flex-col h-full ${
+              className={`p-4 sm:p-6 md:p-8 flex flex-col h-full ${
                 activeTab === 'food_lobby' || activeTab === 'sector' ? 'col-span-1 md:col-span-2' : ''
               }`}
               overflowVisible
             >
               {/* Tab Selector */}
-              <div className="flex gap-1.5 mb-6 border-b border-white/20 dark:border-white/10 pb-4 select-none flex-wrap">
+              <div className="flex gap-1.5 mb-5 border-b border-white/20 dark:border-white/10 pb-3 select-none overflow-x-auto no-scrollbar max-w-full flex-nowrap md:flex-wrap shrink-0">
                 {([
                   { id: 'product', label: '🍃 Product', tourId: 'tour-tab-product' },
                   { id: 'brand',   label: '🏢 Brand',   tourId: 'tour-tab-brand'   },
@@ -699,7 +759,7 @@ export default function App() {
                     key={tab.id}
                     id={tab.tourId}
                     onClick={() => setActiveTab(tab.id)}
-                    className={`px-4 py-2 rounded-2xl text-xs font-bold transition-all hover:scale-[1.02] active:scale-[0.98] ${
+                    className={`px-3.5 sm:px-4 py-2 rounded-2xl text-[11px] sm:text-xs font-bold transition-all shrink-0 text-nowrap hover:scale-[1.02] active:scale-[0.98] ${
                       activeTab === tab.id
                         ? 'bg-gradient-to-r from-emerald-500 to-cyan-500 text-white shadow-md shadow-emerald-500/15'
                         : 'text-slate-500 dark:text-slate-400 hover:bg-white/30 dark:hover:bg-slate-800/30'
@@ -728,11 +788,12 @@ export default function App() {
                         exit={{ opacity: 0, scale: 0.98 }}
                         className="absolute inset-4 z-10 rounded-2xl border-2 border-dashed border-emerald-400 bg-emerald-500/10 backdrop-blur-sm flex flex-col items-center justify-center gap-3 pointer-events-none"
                       >
-                        <span className="text-4xl">📸</span>
-                        <p className="text-sm font-bold text-emerald-600 dark:text-emerald-400">Drop image to scan label</p>
+                        <span className="text-4xl">📸 📄</span>
+                        <p className="text-sm font-bold text-emerald-600 dark:text-emerald-400">Drop image label, barcode, or PDF spec sheet</p>
                       </motion.div>
                     )}
                   </AnimatePresence>
+
                   {/* Image preview */}
                   {scannedImage && (
                     <motion.div
@@ -742,14 +803,35 @@ export default function App() {
                     >
                       <img src={scannedImage} alt="Scanned label" className="w-14 h-14 rounded-xl object-cover flex-shrink-0" />
                       <div className="flex-1 min-w-0">
-                        <p className="text-xs font-bold text-slate-600 dark:text-slate-300">Label Scanned</p>
-                        <p className="text-[11px] text-slate-400 truncate">AI is analyzing sustainability claims…</p>
+                        <p className="text-xs font-bold text-slate-600 dark:text-slate-300">Label / Barcode Image Uploaded</p>
+                        <p className="text-[11px] text-slate-400 truncate">AI Multimodal Vision is parsing claims…</p>
                       </div>
                       <button onClick={() => setScannedImage(null)} className="p-1 rounded-full hover:bg-white/40 transition-colors text-slate-400 hover:text-slate-600">
                         <X size={14} />
                       </button>
                     </motion.div>
                   )}
+
+                  {/* PDF / Document preview */}
+                  {scannedDocument && (
+                    <motion.div
+                      initial={{ opacity: 0, y: -8 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      className="mb-3 flex items-center gap-3 p-3 rounded-2xl bg-emerald-500/10 border border-emerald-500/30"
+                    >
+                      <div className="w-10 h-10 rounded-xl bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 flex items-center justify-center font-bold text-lg">
+                        📄
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-xs font-bold text-slate-700 dark:text-slate-200 truncate">{scannedDocument.name}</p>
+                        <p className="text-[11px] text-slate-400">PDF Spec Sheet / Document • Gemini AI is auditing disclosures…</p>
+                      </div>
+                      <button onClick={() => setScannedDocument(null)} className="p-1 rounded-full hover:bg-white/40 transition-colors text-slate-400 hover:text-slate-600">
+                        <X size={14} />
+                      </button>
+                    </motion.div>
+                  )}
+
                   <textarea
                     className="
                       w-full flex-grow p-4 mb-4 rounded-2xl outline-none
@@ -762,22 +844,22 @@ export default function App() {
                     "
                     value={description}
                     onChange={(e) => setDescription(e.target.value)}
-                    placeholder="Paste product description here, or drag & drop a product label image above... (supports English, Hindi, Spanish, French, etc.)"
+                    placeholder="Paste product description, or drag & drop a product label image or PDF spec sheet above... (supports English, Hindi, Spanish, French, etc.)"
                   />
-                  <div className="flex gap-3 flex-wrap">
+                  <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2.5">
                     {/* Hidden file inputs */}
-                    <input type="file" ref={fileInputRef} onChange={handleImageUpload} accept="image/*" className="hidden" />
+                    <input type="file" ref={fileInputRef} onChange={handleImageUpload} accept="image/*,.pdf,.txt,application/pdf,text/plain" className="hidden" />
                     <input type="file" ref={cameraInputRef} onChange={handleImageUpload} accept="image/*" capture="environment" className="hidden" />
 
-                    {/* Upload split button with Gallery and Camera options */}
-                    <div className="relative" ref={uploadMenuRef}>
+                    {/* Upload split button with Gallery, PDF Document, and Live AR Camera options */}
+                    <div className="relative col-span-1" ref={uploadMenuRef}>
                       <motion.button
                         id="tour-upload-btn"
                         whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}
                         onClick={() => setIsUploadMenuOpen(prev => !prev)}
-                        className="px-5 py-2.5 glass-btn rounded-2xl font-bold text-indigo-700 dark:text-indigo-300 text-sm flex items-center gap-2"
+                        className="w-full sm:w-auto px-4 sm:px-5 py-2.5 glass-btn rounded-2xl font-bold text-indigo-700 dark:text-indigo-300 text-xs sm:text-sm flex items-center justify-center gap-2"
                       >
-                        📸 Upload
+                        📸 Scan / Upload
                         <motion.span
                           animate={{ rotate: isUploadMenuOpen ? 0 : 180 }}
                           transition={{ duration: 0.2 }}
@@ -794,22 +876,30 @@ export default function App() {
                             animate={{ opacity: 1, y: 0, scale: 1 }}
                             exit={{ opacity: 0, y: 6, scale: 0.96 }}
                             transition={{ duration: 0.18, ease: 'easeOut' }}
-                            className="absolute left-0 bottom-full mb-2 z-50 min-w-[160px] glass-card bg-white/80 dark:bg-slate-800/80 backdrop-blur-xl rounded-2xl shadow-glass border border-white/30 dark:border-white/10 overflow-hidden"
+                            className="absolute left-0 bottom-full mb-2 z-50 min-w-[200px] glass-card bg-white/90 dark:bg-slate-800/90 backdrop-blur-xl rounded-2xl shadow-glass border border-white/30 dark:border-white/10 overflow-hidden"
                           >
+                            <button
+                              onClick={() => { setIsCameraScannerOpen(true); setIsUploadMenuOpen(false); }}
+                              className="w-full flex items-center gap-3 px-4 py-3 text-sm font-semibold text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/10 transition-colors"
+                            >
+                              <span className="text-lg">📷</span>
+                              <span>Live AR Camera Scanner</span>
+                            </button>
+                            <div className="h-px bg-white/20 dark:bg-white/10 mx-3" />
                             <button
                               onClick={() => { fileInputRef.current?.click(); setIsUploadMenuOpen(false); }}
                               className="w-full flex items-center gap-3 px-4 py-3 text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-white/60 dark:hover:bg-slate-700/60 transition-colors"
                             >
                               <span className="text-lg">🖼️</span>
-                              <span>Gallery</span>
+                              <span>Image / Barcode File</span>
                             </button>
                             <div className="h-px bg-white/20 dark:bg-white/10 mx-3" />
                             <button
-                              onClick={() => { cameraInputRef.current?.click(); setIsUploadMenuOpen(false); }}
+                              onClick={() => { fileInputRef.current?.click(); setIsUploadMenuOpen(false); }}
                               className="w-full flex items-center gap-3 px-4 py-3 text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-white/60 dark:hover:bg-slate-700/60 transition-colors"
                             >
-                              <span className="text-lg">📷</span>
-                              <span>Camera</span>
+                              <span className="text-lg">📄</span>
+                              <span>PDF Spec Sheet / Document</span>
                             </button>
                           </motion.div>
                         )}
@@ -818,12 +908,13 @@ export default function App() {
                     <motion.button
                       whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}
                       onClick={toggleListening}
-                      className={`px-4 py-2.5 rounded-2xl font-bold transition-all text-sm ${isListening
+                      className={`col-span-1 sm:w-auto px-4 py-2.5 rounded-2xl font-bold transition-all text-xs sm:text-sm flex items-center justify-center gap-1.5 ${isListening
                           ? 'bg-red-500 text-white animate-pulse shadow-lg shadow-red-500/40'
                           : 'glass-btn text-emerald-700 dark:text-emerald-300'
                         }`}
                     >
                       <Mic size={18} />
+                      <span className="inline sm:hidden font-bold">Voice</span>
                     </motion.button>
                     <motion.button
                       id="tour-analyze-btn"
@@ -831,7 +922,7 @@ export default function App() {
                       onClick={analyze}
                       disabled={loading}
                       className="
-                        flex-grow py-2.5 rounded-2xl font-bold text-sm text-white
+                        col-span-2 sm:flex-grow py-2.5 px-5 rounded-2xl font-bold text-xs sm:text-sm text-white
                         bg-gradient-to-r from-emerald-500 to-cyan-500
                         hover:from-emerald-400 hover:to-cyan-400
                         shadow-lg shadow-emerald-500/30
@@ -851,7 +942,7 @@ export default function App() {
                     <motion.button
                       whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}
                       onClick={() => { setDescription(''); setResult(null); }}
-                      className="px-4 py-2.5 glass-btn rounded-2xl font-bold text-sm text-slate-600 dark:text-slate-300"
+                      className="col-span-2 sm:w-auto px-4 py-2.5 glass-btn rounded-2xl font-bold text-xs sm:text-sm text-slate-600 dark:text-slate-300 flex items-center justify-center"
                     >
                       Reset
                     </motion.button>
@@ -1323,7 +1414,7 @@ export default function App() {
                   transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
                   className="col-span-1 md:col-span-2"
                 >
-                  <GlassCard accent={resultAccent as any} className="p-8 flex flex-col gap-6">
+                  <GlassCard accent={resultAccent as any} className="p-4 sm:p-6 md:p-8 flex flex-col gap-6">
 
                     {/* Header row */}
                     <div className="flex flex-col md:flex-row justify-between md:items-start gap-4">
@@ -2027,10 +2118,27 @@ export default function App() {
       <ScoreModal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} />
       {isHistoryLogOpen && <HistoryLog history={history} onClose={() => setIsHistoryLogOpen(false)} />}
       <NewsModal isOpen={isNewsModalOpen} onClose={() => setIsNewsModalOpen(false)} initialBrand={newsBrand} />
+      <AuthModal
+        isOpen={isAuthModalOpen}
+        onClose={() => setIsAuthModalOpen(false)}
+        onAuthenticated={(user) => {
+          setCurrentUser(user);
+          setQuizScore(user.quizScore || 0);
+          setQuizBadge(user.quizBadge || 'Eco Trainee 🌱');
+          setIsAuthModalOpen(false);
+          setIsProfileModalOpen(true);
+        }}
+      />
       <ProfileModal
         isOpen={isProfileModalOpen}
         onClose={() => setIsProfileModalOpen(false)}
         onStartQuiz={() => setIsQuizOpen(true)}
+        onLogout={() => {
+          logoutUser();
+          setCurrentUser(null);
+        }}
+        onOpenAuth={() => setIsAuthModalOpen(true)}
+        user={currentUser}
         quizScore={quizScore}
         unlockedBadge={quizBadge}
         historyCount={history.length}
@@ -2043,6 +2151,20 @@ export default function App() {
           setQuizBadge(badge);
         }}
       />
+      <CameraScannerModal
+        isOpen={isCameraScannerOpen}
+        onClose={() => setIsCameraScannerOpen(false)}
+        onCapture={(file) => processMultimodalFile(file)}
+      />
+      <VoiceAssistantModal
+        isOpen={isVoiceAssistantOpen}
+        onClose={() => setIsVoiceAssistantOpen(false)}
+        onAnalyzeBrand={(brand) => {
+          setIsVoiceAssistantOpen(false);
+          triggerBrandAssess(brand);
+        }}
+      />
     </div>
   );
+
 }

@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { motion } from 'motion/react';
-import { Send, Bot, User } from 'lucide-react';
+import { Send, Bot, User, Mic, MicOff } from 'lucide-react';
 
 interface Message {
   role: 'user' | 'assistant';
@@ -11,6 +11,43 @@ const Chat = () => {
   const [messages, setMessages] = useState<Message[]>([{ role: 'assistant', text: 'Hi! I am TG, your TrueGreen AI assistant. How can I help you identify greenwashing today?' }]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
+  const [isListening, setIsListening] = useState(false);
+  const recognitionRef = useRef<any>(null);
+
+  const toggleMicDictation = () => {
+    if (isListening && recognitionRef.current) {
+      try { recognitionRef.current.stop(); } catch {}
+      setIsListening(false);
+      return;
+    }
+
+    if (typeof window !== 'undefined') {
+      const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+      if (!SpeechRecognition) {
+        alert('Speech recognition is not supported in your browser.');
+        return;
+      }
+
+      const rec = new SpeechRecognition();
+      rec.continuous = false;
+      rec.interimResults = true;
+      rec.lang = 'en-US';
+
+      rec.onstart = () => setIsListening(true);
+      rec.onresult = (event: any) => {
+        let transcript = '';
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          transcript += event.results[i][0].transcript;
+        }
+        setInput(transcript);
+      };
+      rec.onerror = () => setIsListening(false);
+      rec.onend = () => setIsListening(false);
+
+      recognitionRef.current = rec;
+      rec.start();
+    }
+  };
 
   const sendMessage = async () => {
     if (!input.trim()) return;
@@ -18,7 +55,7 @@ const Chat = () => {
     const newMessages: Message[] = [...messages, { role: 'user', text: input }];
     setMessages(newMessages);
     setInput('');
-    setLoading(true);
+    setLoading(false);
 
     try {
       const response = await fetch('/api/chat', {
@@ -89,6 +126,20 @@ const Chat = () => {
         <motion.button
           whileHover={{ scale: 1.08 }}
           whileTap={{ scale: 0.92 }}
+          onClick={toggleMicDictation}
+          className={`p-3 rounded-2xl transition-all border ${
+            isListening
+              ? 'bg-red-500 text-white border-red-400 animate-pulse'
+              : 'bg-white/50 dark:bg-slate-800/50 text-slate-600 dark:text-slate-300 border-white/40 dark:border-white/10 hover:bg-white/80'
+          }`}
+          title="Dictate with voice"
+        >
+          {isListening ? <MicOff size={18} /> : <Mic size={18} />}
+        </motion.button>
+
+        <motion.button
+          whileHover={{ scale: 1.08 }}
+          whileTap={{ scale: 0.92 }}
           onClick={sendMessage}
           className="p-3 bg-gradient-to-br from-indigo-500 to-indigo-600 text-white rounded-2xl hover:from-indigo-400 hover:to-indigo-500 transition-all shadow-lg shadow-indigo-500/30"
         >
@@ -100,3 +151,4 @@ const Chat = () => {
 };
 
 export default Chat;
+
